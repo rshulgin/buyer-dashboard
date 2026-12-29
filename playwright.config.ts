@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 // BASE_URL позволяет прогнать те же проверки на опубликованном сайте.
 const remote = process.env.BASE_URL
@@ -10,8 +10,13 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   use: {
     baseURL: remote ?? 'http://localhost:4173/',
-    channel: 'chrome',
   },
+  projects: [
+    { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'safari', use: { ...devices['Desktop Safari'] } },
+    { name: 'iphone', use: { ...devices['iPhone 15'] } },
+  ],
   webServer: remote
     ? undefined
     : {

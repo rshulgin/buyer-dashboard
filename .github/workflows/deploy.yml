@@ -3,18 +3,22 @@ name: Deploy
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Своя очередь у каждой ветки: проверки PR не задерживают публикацию.
+# Новый коммит в PR отменяет проверки предыдущего, а начатая публикация всегда доходит до конца.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,16 +29,52 @@ jobs:
       - run: npm run lint
       - run: npm run test:coverage
       - run: npm run build
-      # Google Chrome уже установлен в образе ubuntu-latest.
-      - run: npm run test:e2e
       - uses: actions/configure-pages@v6
+        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
-  deploy:
-    needs: build
+  e2e:
+    name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Без image задание идёт прямо на машине GitHub.
+    container:
+      image: ${{ matrix.image }}
+      options: --user 1001
+    strategy:
+      # Падение в одном браузере не скрывает результат в остальных.
+      fail-fast: false
+      matrix:
+        include:
+          # Google Chrome уже установлен на машине GitHub, а в образе Playwright его нет.
+          - project: chrome
+          # Firefox и WebKit уже в образе: их установка в CI могла зависнуть.
+          # Версия образа должна совпадать с версией @playwright/test в package-lock.json.
+          - project: firefox
+            image: &playwright mcr.microsoft.com/playwright:v1.66.1-noble
+          - project: safari
+            image: *playwright
+          - project: iphone
+            image: *playwright
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
+
+  deploy:
+    # Из PR сайт не публикуется.
+    if: github.ref == 'refs/heads/main'
+    needs: [build, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

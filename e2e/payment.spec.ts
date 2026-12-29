@@ -6,7 +6,8 @@ test('покупатель подтверждает оплату в окне', a
   const payButton = page.getByRole('button', { name: 'Оплатить счёт' })
   const dialog = page.getByRole('dialog', { name: 'Оплата счёта № DEMO-853933' })
 
-  await payButton.click()
+  // С клавиатуры: Safari не ставит фокус на кнопку по клику, и возвращать его было бы некуда.
+  await payButton.press('Enter')
   await expect(dialog).toContainText('131 786 ₽')
   await expect(dialog.getByRole('definition')).toHaveText([
     'ООО Учебный покупатель',
