@@ -123,9 +123,13 @@ test.describe('заполнение шкалы', () => {
       await page.goto(`./?state=${start}`)
       const frames = await page.evaluate(async () => {
         const pipes = [...document.querySelectorAll('[data-pipe]')]
+        // Доля заполнения отрезка: 0 — пусто, 1 — заполнен. На узком экране труба вертикальная.
+        const fill = (pipe: Element) => {
+          const { a, d } = new DOMMatrix(getComputedStyle(pipe, '::before').transform)
+          return a * d
+        }
         const read = () => ({
-          // Доля заполнения каждого отрезка: 0 — пусто, 1 — заполнен.
-          fills: pipes.map((pipe) => new DOMMatrix(getComputedStyle(pipe, '::before').transform).a),
+          fills: pipes.map(fill),
           paymentIsOn: getComputedStyle(pipes[4]!).backgroundImage !== 'none',
         })
         const accept = [...document.querySelectorAll('button')].find((b) =>
