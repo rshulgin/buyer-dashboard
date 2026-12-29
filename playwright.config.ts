@@ -8,8 +8,6 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  // Тест анимации зависит от скорости машины, и случайный сбой не должен сорвать публикацию.
-  retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: remote ?? 'http://localhost:4173/',
     channel: 'chrome',

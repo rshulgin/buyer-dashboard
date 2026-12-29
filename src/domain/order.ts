@@ -113,7 +113,7 @@ function parseItem(raw: RawItem): OrderItem {
     supplierSku,
     unitPrice: unitPriceKopecks,
     lineTotal: lineTotalKopecks,
-    eta: raw.shippingEta,
+    eta: raw.shippingEta || null,
   }
 }
 

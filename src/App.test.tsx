@@ -14,11 +14,7 @@ const notice = () => screen.getByRole('status').textContent
 const row = (name: RegExp) => screen.getByRole('row', { name })
 
 beforeEach(() => window.history.replaceState(null, '', '/'))
-afterEach(() => {
-  // Сообщение о последнем действии живёт в модуле, переход по истории его сбрасывает.
-  fireEvent(window, new PopStateEvent('popstate'))
-  cleanup()
-})
+afterEach(cleanup)
 
 describe('строка неподобранной позиции зависит от этапа заявки', () => {
   it.each([
@@ -39,7 +35,7 @@ describe('строка неподобранной позиции зависит 
 })
 
 describe('решения покупателя', () => {
-  it('оформление и оплата меняют состояние, сообщение и фокус', () => {
+  it('оформление и оплата меняют состояние, сообщение и фокус', async () => {
     open('')
     click('Оформить без позиции 10')
     expect(notice()).toBe('Оформили заказ без позиции 10. Счёт готов.')
@@ -53,7 +49,11 @@ describe('решения покупателя', () => {
     expect(window.location.search).toBe('?state=confirmed')
 
     click('Оплатить счёт')
-    click('Подтвердить оплату')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: /Оплата счёта/ }))
+    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Подтвердить оплату' })
+    expect(confirm.disabled).toBe(true)
+    await waitFor(() => expect(confirm.disabled).toBe(false))
+    fireEvent.click(confirm)
     expect(window.location.search).toBe('?state=paid')
     expect(notice()).toBe('Оплата подтверждена.')
     expect(headline().textContent).toBe('Заказ оплачен, готовим к отгрузке')
@@ -82,13 +82,12 @@ describe('решения покупателя', () => {
     for (const value of [name, inn, kpp, address, email]) expect(text).toContain(value)
   })
 
-  it('зажатый Enter не подтверждает оплату, отдельное нажатие подтверждает', () => {
+  it('окно оплаты открывает нажатие, но не автоповтор зажатой клавиши', () => {
     open('?state=confirmed')
-    click('Оплатить счёт')
-    const confirm = screen.getByRole('button', { name: 'Подтвердить оплату' })
+    const pay = screen.getByRole('button', { name: 'Оплатить счёт' })
     // false означает, что действие браузера отменено и клика не будет.
-    expect(fireEvent.keyDown(confirm, { key: 'Enter', repeat: true })).toBe(false)
-    expect(fireEvent.keyDown(confirm, { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(pay, { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(pay, { key: 'Enter' })).toBe(true)
   })
 })
 

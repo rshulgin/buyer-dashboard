@@ -60,6 +60,11 @@ describe('parseOrder отклоняет некорректные данные', 
   )
 })
 
+it('пустой срок отгрузки считается неизвестным', () => {
+  const [item] = parseOrder(withItem(0, { shippingEta: '' })).items
+  expect(item).toMatchObject({ kind: 'matched', eta: null })
+})
+
 describe('дробное количество', () => {
   it.each([
     ['2,3 м по 980 ₽', 2.3, 98_000, 225_400],

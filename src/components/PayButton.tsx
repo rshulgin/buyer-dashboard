@@ -1,9 +1,12 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatMoney } from '../domain/format'
 import type { Order } from '../domain/order'
 import buttons from './buttons.module.css'
 import styles from './PayButton.module.css'
 import { PayerList } from './PayerList'
+
+/** Дольше обычной паузы между нажатиями в двойном клике. */
+const CONFIRM_DELAY_MS = 500
 
 interface Props {
   invoiceNumber: string
@@ -15,13 +18,26 @@ interface Props {
 /** Настоящей оплаты в прототипе нет: окно только подтверждает её и переводит заявку дальше. */
 export function PayButton({ invoiceNumber, amount, payer, onPaid }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const timerRef = useRef<number>(undefined)
+  const [canConfirm, setCanConfirm] = useState(false)
+
+  const open = () => {
+    dialogRef.current?.showModal()
+    // С фокусом на кнопке внизу низкий экран прокрутил бы окно мимо номера счёта и суммы.
+    titleRef.current?.focus()
+    // Кнопка подтверждения может оказаться под пальцем: второе касание не должно её нажать.
+    setCanConfirm(false)
+    window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => setCanConfirm(true), CONFIRM_DELAY_MS)
+  }
 
   const confirm = () => {
     dialogRef.current?.close()
     onPaid()
   }
 
-  // Окно открывается с фокусом на этой кнопке, и зажатый Enter сразу бы её нажал.
+  // После закрытия окна фокус возвращается на кнопку, и зажатый Enter открыл бы его снова.
   const ignoreHeldKey = (event: KeyboardEvent) => {
     if (event.repeat) event.preventDefault()
   }
@@ -31,13 +47,14 @@ export function PayButton({ invoiceNumber, amount, payer, onPaid }: Props) {
       <button
         type="button"
         className={buttons.primary}
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={open}
+        onKeyDown={ignoreHeldKey}
       >
         Оплатить счёт
       </button>
 
       <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="pay-title">
-        <h2 id="pay-title" className={styles.title}>
+        <h2 id="pay-title" ref={titleRef} tabIndex={-1} className={styles.title}>
           Оплата счёта № {invoiceNumber}
         </h2>
         <p className={styles.amount}>{formatMoney(amount)}</p>
@@ -48,7 +65,7 @@ export function PayButton({ invoiceNumber, amount, payer, onPaid }: Props) {
           type="button"
           className={buttons.primary}
           onClick={confirm}
-          onKeyDown={ignoreHeldKey}
+          disabled={!canConfirm}
         >
           Подтвердить оплату
         </button>

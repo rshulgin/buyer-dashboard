@@ -47,7 +47,7 @@ describe('если срок отгрузки товара неизвестен',
   const order = withoutFirstEta(scenarioOrder('confirmed'))
 
   it('блок «Отгрузка» учитывает и этот товар', () => {
-    render(<Summary order={order} view={describeOrder(order)} />)
+    render(<Summary view={describeOrder(order)} />)
     const terms = screen.getAllByRole('listitem').map(({ textContent }) => textContent)
     expect(terms).toHaveLength(3)
     expect(terms.join()).toMatch(/1\sпозиция: срок уточняем/)
@@ -61,6 +61,6 @@ describe('если срок отгрузки товара неизвестен',
 
 it('в счёте на одну позицию верный падеж', () => {
   const order = orderWithUnmatched(9, 'confirmed')
-  render(<Summary order={order} view={describeOrder(order)} />)
+  render(<Summary view={describeOrder(order)} />)
   expect(screen.getByText(/Счёт №/).textContent).toMatch(/на 1\sпозицию\./)
 })

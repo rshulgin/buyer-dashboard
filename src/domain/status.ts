@@ -49,7 +49,7 @@ export interface OrderView {
   /** null, пока не оценена ни одна позиция. */
   total: { amount: number; caption: string; note: string } | null
   /** null, пока счёт не выставлен. Счёт выставляем на подтверждённый состав заказа. */
-  invoice: Order['invoice'] | null
+  invoice: (Order['invoice'] & { note: string }) | null
   /** null, пока сроки неизвестны. */
   shipping: { label: string; terms: { eta: string; count: number }[] } | null
 }
@@ -72,7 +72,7 @@ export function describeOrder(order: Order, today = new Date()): OrderView {
     ],
     payment: describePayment(order),
     total: describeTotal(order),
-    invoice: order.processing === 'confirmed' ? order.invoice : null,
+    invoice: describeInvoice(order),
     shipping: describeShipping(order),
   }
 }
@@ -228,6 +228,15 @@ function describePayment(order: Order): OrderView['payment'] {
     note: 'Выставим его, когда вы подтвердите состав заказа. Платить пока не нужно.',
     tone: 'idle',
   }
+}
+
+function describeInvoice(order: Order): OrderView['invoice'] {
+  if (order.processing !== 'confirmed') return null
+  const positions = formatPositionsAccusative(order.items.filter(isMatched).length)
+  const note =
+    `Счёт № ${order.invoice.number} на ${positions}. ` +
+    'Документ тестовый, не для реальных платежей.'
+  return { ...order.invoice, note }
 }
 
 function describeTotal(order: Order): OrderView['total'] {

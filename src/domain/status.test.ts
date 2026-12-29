@@ -95,7 +95,10 @@ describe('итог и счёт', () => {
       expect(view(id).invoice).toBeNull()
     }
     for (const id of ['confirmed', 'paid'] as const) {
-      expect(view(id).invoice?.number).toBe('DEMO-853933')
+      expect(view(id).invoice).toMatchObject({
+        number: 'DEMO-853933',
+        note: 'Счёт № DEMO-853933 на 9\u00A0позиций. Документ тестовый, не для реальных платежей.',
+      })
     }
   })
 })

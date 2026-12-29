@@ -47,7 +47,7 @@ export function App() {
           onKeepSearching={() => decide('matching', view.notices.searching)}
           onPaid={() => decide('paid', view.notices.paid)}
         />
-        <Summary order={order} view={view} />
+        <Summary view={view} />
         <ItemsTable order={order} total={view.total} />
         <PayerDetails payer={order.payer} />
 

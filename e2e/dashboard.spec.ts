@@ -81,8 +81,59 @@ test('зажатый Enter открывает окно оплаты, но не �
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page).toHaveURL(/state=confirmed/)
 
-  await page.keyboard.press('Enter')
+  const confirm = page.getByRole('button', { name: 'Подтвердить оплату' })
+  await expect(confirm).toBeEnabled()
+  await confirm.press('Enter')
   await expect(page).toHaveURL(/state=paid/)
+})
+
+test('зажатый Enter на крестике закрывает окно оплаты и не открывает снова', async ({ page }) => {
+  await page.goto('./?state=confirmed')
+  await page.getByRole('button', { name: 'Оплатить счёт' }).click()
+  await page.getByRole('button', { name: 'Закрыть без оплаты' }).focus()
+  for (let i = 0; i < 4; i += 1) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
+
+test('двойное нажатие на «Оплатить счёт» не подтверждает оплату', async ({ page }) => {
+  // На этом размере кнопка подтверждения появляется там же, где была кнопка оплаты.
+  await page.setViewportSize({ width: 375, height: 667 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Оформить без позиции 10' }).click()
+  const box = (await page.getByRole('button', { name: 'Оплатить счёт' }).boundingBox())!
+  const point = [box.x + box.width / 2, box.y + box.height / 2] as const
+  await page.mouse.click(...point)
+  const confirm = page.getByRole('button', { name: 'Подтвердить оплату' })
+  const target = (await confirm.boundingBox())!
+  expect(point[1]).toBeGreaterThan(target.y)
+  expect(point[1]).toBeLessThan(target.y + target.height)
+
+  await page.mouse.click(...point)
+  await expect(confirm).toBeEnabled()
+  await expect(page).toHaveURL(/state=confirmed/)
+})
+
+test('на низком экране окно оплаты открывается с начала', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 })
+  await page.goto('./?state=confirmed')
+  await page.getByRole('button', { name: 'Оплатить счёт' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: /Оплата счёта/ })).toBeFocused()
+  await expect(dialog.getByText('131 786 ₽')).toBeInViewport({ ratio: 1 })
+  await expect(dialog.getByRole('button', { name: 'Закрыть без оплаты' })).toBeInViewport()
+})
+
+test('на экране 360 px почта в окне оплаты помещается в одну строку', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('./?state=confirmed')
+  await page.getByRole('button', { name: 'Оплатить счёт' }).click()
+  const heights = await page
+    .getByRole('dialog')
+    .getByRole('definition')
+    .evaluateAll((values) => values.map((value) => value.getBoundingClientRect().height))
+  // ИНН всегда занимает одну строку.
+  expect(heights[4]).toBe(heights[1])
 })
 
 test('повторный выбор того же состояния не добавляет записей в историю', async ({ page }) => {
@@ -108,6 +159,7 @@ test('покупатель подтверждает оплату в окне', a
     'Учебный адрес, дом 0',
     'buyer@example.com',
   ])
+  await expect(dialog.getByRole('button', { name: 'Подтвердить оплату' })).toBeEnabled()
   const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
   expect(violations.map(({ id }) => id)).toEqual([])
 
@@ -134,6 +186,18 @@ test('покупатель просит искать дальше', async ({ pag
   ).toBeVisible()
 })
 
+test('анимация стоит, пока нужно действие покупателя', async ({ page }) => {
+  const playState = () =>
+    page
+      .locator('[aria-current="step"] [data-pipe]')
+      .first()
+      .evaluate((pipe) => getComputedStyle(pipe).animationPlayState.split(', ')[0])
+  await page.goto('./?state=matching')
+  expect(await playState()).toBe('running')
+  await page.goto('./?state=decision')
+  expect(await playState()).toBe('paused')
+})
+
 test('идущий этап анимирован, но не при отключённых в системе анимациях', async ({ page }) => {
   const animation = () =>
     page
@@ -145,39 +209,44 @@ test('идущий этап анимирован, но не при отключ�
   expect(await animation()).toBe('none')
 })
 
-for (const start of ['matching', 'decision']) {
-  test(`из состояния ${start} отрезки шкалы заполняются по очереди, оплата последней`, async ({
-    page,
-  }) => {
-    await page.goto(`./?state=${start}`)
-    const frames = await page.evaluate(async () => {
-      const pipes = [...document.querySelectorAll('[data-pipe]')]
-      const read = () => ({
-        // Доля заполнения каждого отрезка: 0 — пусто, 1 — заполнен.
-        fills: pipes.map((pipe) => new DOMMatrix(getComputedStyle(pipe, '::before').transform).a),
-        paymentIsOn: getComputedStyle(pipes[4]!).backgroundImage !== 'none',
-      })
-      const accept = [...document.querySelectorAll('button')].find((b) =>
-        b.textContent?.includes('Оформить'),
-      )
-      accept?.click()
-      const result: ReturnType<typeof read>[] = []
-      const until = performance.now() + 2500
-      while (performance.now() < until) {
-        await new Promise(requestAnimationFrame)
-        result.push(read())
-      }
-      return result
-    })
+test.describe('заполнение шкалы', () => {
+  // Эти тесты читают кадры анимации и зависят от скорости машины, поэтому в CI их повторяем.
+  test.describe.configure({ retries: process.env.CI ? 2 : 0 })
 
-    const moving = frames.map(({ fills }) => fills.filter((fill) => fill > 0 && fill < 1).length)
-    expect(Math.max(...moving)).toBe(1)
-    for (const { fills, paymentIsOn } of frames) {
-      if (paymentIsOn) expect(fills.slice(0, 4)).toEqual([1, 1, 1, 1])
-    }
-    expect(frames.at(-1)).toEqual({ fills: [1, 1, 1, 1, 0], paymentIsOn: true })
-  })
-}
+  for (const start of ['matching', 'decision']) {
+    test(`из состояния ${start} отрезки шкалы заполняются по очереди, оплата последней`, async ({
+      page,
+    }) => {
+      await page.goto(`./?state=${start}`)
+      const frames = await page.evaluate(async () => {
+        const pipes = [...document.querySelectorAll('[data-pipe]')]
+        const read = () => ({
+          // Доля заполнения каждого отрезка: 0 — пусто, 1 — заполнен.
+          fills: pipes.map((pipe) => new DOMMatrix(getComputedStyle(pipe, '::before').transform).a),
+          paymentIsOn: getComputedStyle(pipes[4]!).backgroundImage !== 'none',
+        })
+        const accept = [...document.querySelectorAll('button')].find((b) =>
+          b.textContent?.includes('Оформить'),
+        )
+        accept?.click()
+        const result: ReturnType<typeof read>[] = []
+        const until = performance.now() + 2500
+        while (performance.now() < until) {
+          await new Promise(requestAnimationFrame)
+          result.push(read())
+        }
+        return result
+      })
+
+      const moving = frames.map(({ fills }) => fills.filter((fill) => fill > 0 && fill < 1).length)
+      expect(Math.max(...moving)).toBe(1)
+      for (const { fills, paymentIsOn } of frames) {
+        if (paymentIsOn) expect(fills.slice(0, 4)).toEqual([1, 1, 1, 1])
+      }
+      expect(frames.at(-1)).toEqual({ fills: [1, 1, 1, 1, 0], paymentIsOn: true })
+    })
+  }
+})
 
 test('до подбора нет ни суммы, ни счёта', async ({ page }) => {
   await page.goto('./?state=received')
