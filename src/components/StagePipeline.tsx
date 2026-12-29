@@ -1,3 +1,4 @@
+import { useState, type CSSProperties } from 'react'
 import type { OrderView, StageState } from '../domain/status'
 import styles from './StagePipeline.module.css'
 
@@ -14,6 +15,15 @@ interface Props {
 }
 
 export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
+  const done = progress.flatMap(({ stages }) => stages).filter(({ state }) => state === 'done').length
+  const filledBefore = usePrevious(done)
+
+  /** Сколько отрезков закрасится раньше этого. Уже закрашенные в очереди не участвуют. */
+  const turnOf = (group: number, position: number): number => {
+    const before = progress.slice(0, group).reduce((sum, { stages }) => sum + stages.length, 0)
+    return Math.max(0, before + position - filledBefore)
+  }
+
   return (
     <div className={styles.progress} data-waiting={isWaitingForBuyer}>
       {progress.map(({ title, stages }, index) => (
@@ -25,6 +35,7 @@ export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
                 key={position}
                 className={styles.stage}
                 data-state={stage.state}
+                style={{ '--turn': turnOf(index, position) } as CSSProperties}
                 aria-current={stage.state === 'current' ? 'step' : undefined}
               >
                 <span className={styles.pipe} data-pipe aria-hidden="true" />
@@ -40,4 +51,12 @@ export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
       ))}
     </div>
   )
+}
+
+/** Значение до последнего изменения; при первом показе равно текущему. */
+function usePrevious(value: number): number {
+  const [history, setHistory] = useState({ value, previous: value })
+  if (history.value === value) return history.previous
+  setHistory({ value, previous: history.value })
+  return history.value
 }

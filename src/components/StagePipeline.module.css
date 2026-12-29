@@ -30,14 +30,17 @@
 
 .stage {
   --edge: #87949e;
+  --fill-time: 0.35s;
+  /* --turn — очередь отрезка: сколько отрезков должно закраситься до него. */
+  --delay: calc(var(--turn) * var(--fill-time));
 }
 
-.stage[data-state='done'] {
+.stage:is([data-state='done'], [data-state='current']) {
   --edge: var(--accent);
 }
 
-.stage[data-state='current'] {
-  --edge: var(--accent);
+.stage:is([data-state='done'], [data-state='current']) .pipe {
+  transition: border-color 0s var(--delay);
 }
 
 .pipe {
@@ -63,11 +66,14 @@
       var(--accent-soft) 75%
     )
     0 0 / 1rem 1rem;
-  animation: flow-right 1.2s linear infinite;
+  /* appear прячет полосы, пока не закрасятся предыдущие отрезки. */
+  animation:
+    flow-right 1.2s linear infinite,
+    appear 1ms var(--delay) backwards;
 }
 
 .progress[data-waiting='true'] .pipe {
-  animation-play-state: paused;
+  animation-play-state: paused, running;
 }
 
 /* Пройденный этап: труба заполняется, когда заявка переходит дальше. */
@@ -82,7 +88,7 @@
 
 .stage[data-state='done'] .pipe::before {
   transform: none;
-  transition: transform 0.5s ease-out;
+  transition: transform var(--fill-time) linear var(--delay);
 }
 
 @keyframes flow-right {
@@ -94,6 +100,12 @@
 @keyframes flow-down {
   to {
     background-position: 0 1rem;
+  }
+}
+
+@keyframes appear {
+  from {
+    background-image: none;
   }
 }
 
@@ -110,8 +122,16 @@
   background: var(--ground);
 }
 
+.stage[data-state='current'] .pipe::after {
+  transition: border-color 0s var(--delay);
+}
+
+/* Муфта закрашивается, когда до неё доходит заполнение. */
 .stage[data-state='done'] .pipe::after {
   background: var(--accent);
+  transition:
+    border-color 0s calc(var(--delay) + var(--fill-time)),
+    background-color 0s calc(var(--delay) + var(--fill-time));
 }
 
 .text {
@@ -165,7 +185,7 @@
   }
 
   .stage[data-state='current'] .pipe {
-    animation-name: flow-down;
+    animation-name: flow-down, appear;
   }
 
   .stage:not([data-state='done']) .pipe::before {
@@ -190,7 +210,9 @@
     animation: none;
   }
 
-  .stage[data-state='done'] .pipe::before {
+  .stage[data-state] .pipe,
+  .stage[data-state] .pipe::before,
+  .stage[data-state] .pipe::after {
     transition: none;
   }
 }

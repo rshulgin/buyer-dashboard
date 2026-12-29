@@ -77,6 +77,36 @@ test('идущий этап анимирован, но не при отключ�
   expect(await animation()).toBe('none')
 })
 
+for (const start of ['matching', 'decision']) {
+  test(`из состояния ${start} отрезки шкалы заполняются по очереди, оплата включается последней`, async ({ page }) => {
+    await page.goto(`./?state=${start}`)
+    const frames = await page.evaluate(async () => {
+      const pipes = [...document.querySelectorAll('[data-pipe]')]
+      const read = () => ({
+        // Доля заполнения каждого отрезка: 0 — пусто, 1 — заполнен.
+        fills: pipes.map((pipe) => new DOMMatrix(getComputedStyle(pipe, '::before').transform).a),
+        paymentIsOn: getComputedStyle(pipes[4]!).backgroundImage !== 'none',
+      })
+      const accept = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Оформить'))
+      accept?.click()
+      const result: ReturnType<typeof read>[] = []
+      const until = performance.now() + 2500
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        result.push(read())
+      }
+      return result
+    })
+
+    const moving = frames.map(({ fills }) => fills.filter((fill) => fill > 0 && fill < 1).length)
+    expect(Math.max(...moving)).toBe(1)
+    for (const { fills, paymentIsOn } of frames) {
+      if (paymentIsOn) expect(fills.slice(0, 4)).toEqual([1, 1, 1, 1])
+    }
+    expect(frames.at(-1)).toEqual({ fills: [1, 1, 1, 1, 0], paymentIsOn: true })
+  })
+}
+
 test('до подбора нет ни суммы, ни счёта', async ({ page }) => {
   await page.goto('./?state=received')
   await expect(page.getByRole('heading', { name: /Заявка получена/ })).toBeVisible()
