@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatMoney } from '../domain/format'
 import type { Order } from '../domain/order'
 import buttons from './buttons.module.css'
+import { InvoiceLink } from './InvoiceLink'
 import styles from './PayButton.module.css'
 import { PayerList } from './PayerList'
 
@@ -9,14 +10,14 @@ import { PayerList } from './PayerList'
 const CONFIRM_DELAY_MS = 500
 
 interface Props {
-  invoiceNumber: string
+  invoice: Order['invoice']
   amount: number
   payer: Order['payer']
   onPaid: () => void
 }
 
 /** Настоящей оплаты в прототипе нет: окно только подтверждает её и переводит заявку дальше. */
-export function PayButton({ invoiceNumber, amount, payer, onPaid }: Props) {
+export function PayButton({ invoice, amount, payer, onPaid }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const timerRef = useRef<number>(undefined)
@@ -53,10 +54,20 @@ export function PayButton({ invoiceNumber, amount, payer, onPaid }: Props) {
         Оплатить счёт
       </button>
 
-      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="pay-title">
+      <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="pay-title pay-number">
         <h2 id="pay-title" ref={titleRef} tabIndex={-1} className={styles.title}>
-          Оплата счёта № {invoiceNumber}
+          Оплата счёта
         </h2>
+        <div className={styles.invoice}>
+          <p id="pay-number" className={styles.number}>№ {invoice.number}</p>
+          <InvoiceLink
+            invoice={invoice}
+            className={styles.download}
+            label={`Скачать в PDF счёт № ${invoice.number}`}
+          >
+            Скачать в PDF
+          </InvoiceLink>
+        </div>
         <p className={styles.amount}>{formatMoney(amount)}</p>
         <h3 className={styles.payerTitle}>Плательщик</h3>
         <PayerList payer={payer} className={styles.payer} />

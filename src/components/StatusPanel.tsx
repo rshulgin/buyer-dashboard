@@ -61,7 +61,7 @@ export function StatusPanel({
           {action.kind === 'pay' && (
             <div className={styles.buttons}>
               <PayButton
-                invoiceNumber={action.invoiceNumber}
+                invoice={action.invoice}
                 amount={action.amount}
                 payer={action.payer}
                 onPaid={onPaid}
