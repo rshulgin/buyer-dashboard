@@ -31,15 +31,21 @@ const showStatus = (order: Order) =>
   )
 
 describe('если не подобрано ничего', () => {
+  // Кнопка «Все этапы» только раскрывает шкалу и решением не считается.
+  const decisions = () =>
+    screen
+      .getAllByRole('button')
+      .map(({ textContent }) => textContent)
+      .filter((name) => !name.includes('Все этапы'))
+
   it('во время подбора кнопок нет', () => {
     showStatus(orderWithUnmatched(10, 'matching'))
-    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    expect(decisions()).toEqual([])
   })
 
   it('на согласовании можно только искать дальше', () => {
     showStatus(orderWithUnmatched(10, 'decision'))
-    const names = screen.getAllByRole('button').map(({ textContent }) => textContent)
-    expect(names).toEqual(['Искать дальше'])
+    expect(decisions()).toEqual(['Искать дальше'])
   })
 })
 

@@ -16,10 +16,9 @@ test('основное состояние: 9 из 10 позиций и пред�
   await expect(pending).not.toContainText('₽')
 })
 
-test('с главной: оформить без позиции 10 и скачать исходный PDF-счёт', async ({ page }) => {
+test('исходный PDF-счёт скачивается прямо с главной, пока идёт подбор', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('link', { name: 'Скачать счёт' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Оформить без позиции 10' }).click()
+  await expect(page.getByText('Счёт предварительный')).toBeVisible()
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Скачать счёт' }).click(),

@@ -11,10 +11,7 @@ export const SCENARIOS = [
 
 export type ScenarioId = (typeof SCENARIOS)[number]['id']
 
-/**
- * Позиции и суммы ровно как в исходных данных. Счёт там уже есть,
- * но покупателю мы показываем его только после подтверждения заказа.
- */
+/** Позиции, суммы и счёт ровно как в исходных данных. */
 export const DEFAULT_SCENARIO: ScenarioId = 'matching'
 
 export const parseScenarioId = (value: string | null): ScenarioId =>

@@ -74,9 +74,12 @@ describe('оплата отделена от обработки', () => {
   })
   it('до подтверждения заказа платить не нужно', () => {
     for (const id of ['received', 'matching', 'decision'] as const) {
-      expect(view(id).payment.label).toBe('Счёт ещё не выставлен')
       expect(view(id).payment.note).toMatch(/платить пока не нужно/i)
+      expect(view(id).action.kind).not.toBe('pay')
     }
+    expect(view('received').payment.label).toBe('Счёта пока нет')
+    expect(view('matching').payment.label).toBe('Счёт предварительный')
+    expect(view('decision').payment.label).toBe('Счёт предварительный')
   })
 })
 
@@ -90,11 +93,11 @@ describe('итог и счёт', () => {
     expect(caption('decision')).toBe('Предварительный итог за 9 из 10 позиций')
     expect(caption('confirmed')).toBe('Итог за 9 позиций')
   })
-  it('счёт появляется только после подтверждения заказа и остаётся после оплаты', () => {
-    for (const id of ['received', 'matching', 'decision'] as const) {
-      expect(view(id).invoice).toBeNull()
-    }
-    for (const id of ['confirmed', 'paid'] as const) {
+  it('счёт можно скачать с этапа подбора, когда есть первые цены', () => {
+    expect(view('received').invoice).toBeNull()
+    expect(describeOrder(orderWithUnmatched(10, 'matching')).invoice).toBeNull()
+    expect(describeOrder(orderWithUnmatched(10, 'matching')).payment.label).toBe('Счёта пока нет')
+    for (const id of ['matching', 'decision', 'confirmed', 'paid'] as const) {
       expect(view(id).invoice).toMatchObject({
         number: 'DEMO-853933',
         note: 'Счёт № DEMO-853933 на 9\u00A0позиций. Документ тестовый, не для реальных платежей.',
@@ -160,12 +163,12 @@ describe('тексты для разного числа неподобранны
   it('все подобраны: покупатель проверяет и подтверждает заказ', () => {
     expect(texts(0, 'decision')).toEqual({
       headline: 'Подобрали все товары, проверьте заказ',
-      explanation: 'Проверьте состав, цены и сроки. После подтверждения выставим счёт.',
+      explanation: 'Проверьте состав, цены и сроки. После подтверждения счёт можно будет оплатить.',
       label: 'Всё верно?',
       accept: 'Подтвердить заказ',
       keepSearching: undefined,
       total: 'В сумму входят все позиции заявки.',
-      accepted: 'Оформили заказ. Счёт готов.',
+      accepted: 'Оформили заказ. Счёт можно оплатить.',
     })
     expect(texts(0, 'matching')).toMatchObject({
       headline: 'Подбираем товары: готово 10 из 10',
@@ -185,7 +188,7 @@ describe('тексты для разного числа неподобранны
       accept: 'Оформить без позиции 10',
       keepSearching: 'Искать дальше',
       total: 'Позиция 10 не входит в сумму. Без неё итог останется таким.',
-      accepted: 'Оформили заказ без позиции 10. Счёт готов.',
+      accepted: 'Оформили заказ без позиции 10. Счёт можно оплатить.',
     })
   })
 
@@ -199,7 +202,7 @@ describe('тексты для разного числа неподобранны
       accept: 'Оформить без позиций 9, 10',
       keepSearching: 'Искать дальше',
       total: 'Позиции 9, 10 не входят в сумму. Без них итог останется таким.',
-      accepted: 'Оформили заказ без позиций 9, 10. Счёт готов.',
+      accepted: 'Оформили заказ без позиций 9, 10. Счёт можно оплатить.',
     })
     expect(texts(2, 'matching').total).toBe(
       'Позиции 9, 10 не входят в сумму. Если подберём товары, итог изменится.',
