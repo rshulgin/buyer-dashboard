@@ -40,15 +40,17 @@ export function StatusPanel({
         <div className={isRequired ? styles.required : styles.calm}>
           <p className={styles.actionLabel}>{action.label}</p>
           {action.note && <p className={styles.actionNote}>{action.note}</p>}
-          {action.accept && (
+          {(action.accept || action.keepSearching) && (
             <div className={styles.buttons}>
-              <button
-                type="button"
-                className={isRequired ? buttons.primary : buttons.secondary}
-                onClick={onAccept}
-              >
-                {action.accept}
-              </button>
+              {action.accept && (
+                <button
+                  type="button"
+                  className={isRequired ? buttons.primary : buttons.secondary}
+                  onClick={onAccept}
+                >
+                  {action.accept}
+                </button>
+              )}
               {action.keepSearching && (
                 <button type="button" className={buttons.secondary} onClick={onKeepSearching}>
                   {action.keepSearching}

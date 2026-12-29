@@ -7,7 +7,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'playwright-report', 'test-results']),
+  globalIgnores(['coverage', 'dist', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     // Стандартные наборы: ESLint, typescript-eslint и команда React.

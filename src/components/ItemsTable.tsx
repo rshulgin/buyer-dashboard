@@ -5,14 +5,26 @@ import {
   formatProductName,
   formatQuantity,
 } from '../domain/format'
-import { isMatched, type Order, type OrderItem, type UnmatchedItem } from '../domain/order'
+import { isMatched, type Order, type OrderItem, type ProcessingStage } from '../domain/order'
 import type { OrderView } from '../domain/status'
 import styles from './ItemsTable.module.css'
 
-const UNMATCHED_TEXT: Record<UnmatchedItem['kind'], { offer: string; note: string }> = {
-  searching: { offer: 'Пока не подобран', note: 'Цена и срок отгрузки появятся после подбора' },
-  unavailable: { offer: 'Не нашли у поставщиков', note: 'Цены нет, ждём вашего решения' },
-  excluded: { offer: 'Не вошёл в заказ', note: 'В сумму и счёт не включён' },
+const SEARCHING = {
+  look: 'searching',
+  offer: 'Пока не подобран',
+  note: 'Цена и срок отгрузки появятся после подбора',
+}
+
+/** Как выглядит неподобранная позиция на каждом этапе. look выбирает стиль строки. */
+const UNMATCHED: Record<ProcessingStage, typeof SEARCHING> = {
+  received: SEARCHING,
+  matching: SEARCHING,
+  decision: {
+    look: 'unavailable',
+    offer: 'Не нашли у поставщиков',
+    note: 'Цены нет, ждём вашего решения',
+  },
+  confirmed: { look: 'excluded', offer: 'Не вошёл в заказ', note: 'В сумму и счёт не включён' },
 }
 
 /*
@@ -53,7 +65,7 @@ export function ItemsTable({ order, total }: { order: Order; total: OrderView['t
         </thead>
         <tbody role="rowgroup">
           {order.items.map((item) => (
-            <ItemRow key={item.id} item={item} />
+            <ItemRow key={item.id} item={item} processing={order.processing} />
           ))}
         </tbody>
         {total && (
@@ -74,9 +86,11 @@ export function ItemsTable({ order, total }: { order: Order; total: OrderView['t
   )
 }
 
-function ItemRow({ item }: { item: OrderItem }) {
+function ItemRow({ item, processing }: { item: OrderItem; processing: ProcessingStage }) {
+  const unmatched = UNMATCHED[processing]
+
   return (
-    <tr role="row" data-kind={item.kind}>
+    <tr role="row" data-look={isMatched(item) ? 'matched' : unmatched.look}>
       <td role="cell" className={styles.id}>
         {item.id}
       </td>
@@ -103,11 +117,11 @@ function ItemRow({ item }: { item: OrderItem }) {
       ) : (
         <>
           <td role="cell" className={styles.offer} data-label="Предлагаем">
-            <span className={styles.offerName}>{UNMATCHED_TEXT[item.kind].offer}</span>
+            <span className={styles.offerName}>{unmatched.offer}</span>
           </td>
           <Quantity item={item} />
           <td role="cell" className={styles.missing} colSpan={3}>
-            {UNMATCHED_TEXT[item.kind].note}
+            {unmatched.note}
           </td>
         </>
       )}

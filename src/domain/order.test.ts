@@ -14,7 +14,7 @@ describe('тестовые данные', () => {
   it('содержат 10 позиций: 9 подобраны, одна ожидает подбора', () => {
     expect(order.items).toHaveLength(10)
     expect(order.items.filter((item) => item.kind === 'matched')).toHaveLength(9)
-    expect(order.items.filter((item) => item.kind === 'searching').map((item) => item.id)).toEqual([
+    expect(order.items.filter((item) => item.kind === 'unmatched').map((item) => item.id)).toEqual([
       10,
     ])
   })
@@ -61,14 +61,12 @@ describe('parseOrder отклоняет некорректные данные', 
 })
 
 describe('дробное количество', () => {
-  it('не считается ошибкой: 2,3 м по 980 ₽', () => {
-    const fractional = withItem(0, {
-      quantity: 2.3,
-      unit: 'м',
-      unitPriceKopecks: 98_000,
-      lineTotalKopecks: 225_400,
-    })
-    const totalKopecks = raw.totalKopecks - 1_630_400 + 225_400
+  it.each([
+    ['2,3 м по 980 ₽', 2.3, 98_000, 225_400],
+    ['0,35 м по 3,50 ₽: ровно полкопейки', 0.35, 350, 123],
+  ])('не считается ошибкой: %s', (_, quantity, unitPriceKopecks, lineTotalKopecks) => {
+    const fractional = withItem(0, { quantity, unit: 'м', unitPriceKopecks, lineTotalKopecks })
+    const totalKopecks = raw.totalKopecks - 1_630_400 + lineTotalKopecks
     expect(pricedTotal(parseOrder({ ...fractional, totalKopecks }).items)).toBe(totalKopecks)
   })
 })

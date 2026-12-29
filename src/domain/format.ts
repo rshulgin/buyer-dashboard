@@ -33,5 +33,10 @@ export function pluralize(count: number, forms: [string, string, string]): strin
   return rule === 'one' ? forms[0] : rule === 'few' ? forms[1] : forms[2]
 }
 
+/** «1 позиция» */
 export const formatPositions = (count: number): string =>
   `${count}${NBSP}${pluralize(count, ['позиция', 'позиции', 'позиций'])}`
+
+/** «за 1 позицию», «на 1 позицию» */
+export const formatPositionsAccusative = (count: number): string =>
+  `${count}${NBSP}${pluralize(count, ['позицию', 'позиции', 'позиций'])}`

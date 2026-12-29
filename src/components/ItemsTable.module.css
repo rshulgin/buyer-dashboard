@@ -73,17 +73,17 @@
 }
 
 /* Выделяем неподобранную позицию среди подобранных; если не подобрано ничего, выделять нечего. */
-tbody:has([data-kind='matched']) tr[data-kind='searching'] .offerName,
-tr[data-kind='unavailable'] .offerName {
+tbody:has([data-look='matched']) tr[data-look='searching'] .offerName,
+tr[data-look='unavailable'] .offerName {
   color: var(--pipe);
 }
 
-tr[data-kind='unavailable'] {
+tr[data-look='unavailable'] {
   background: var(--pipe-soft);
 }
 
-tr[data-kind='excluded'] .requested,
-tr[data-kind='excluded'] .offerName {
+tr[data-look='excluded'] .requested,
+tr[data-look='excluded'] .offerName {
   color: var(--muted);
 }
 
@@ -124,7 +124,7 @@ tr[data-kind='excluded'] .offerName {
     border-bottom: 1px solid var(--line);
   }
 
-  .table tbody tr:not([data-kind='matched']) {
+  .table tbody tr:not([data-look='matched']) {
     grid-template-areas:
       'id requested requested requested'
       '.  offer     offer     offer'

@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
       # Google Chrome уже установлен в образе ubuntu-latest.
       - run: npm run test:e2e

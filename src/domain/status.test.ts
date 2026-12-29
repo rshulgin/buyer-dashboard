@@ -121,14 +121,15 @@ describe('ожидаемая отгрузка', () => {
   it('до оплаты даты нет', () => {
     expect(explanation('confirmed')).not.toMatch(/ожидается/)
   })
-  it('если срок хотя бы одного товара неизвестен, дату не обещаем', () => {
+  it.each([
+    ['неизвестен', null, 'Для части товаров срок отгрузки ещё уточняем.'],
+    ['не в рабочих днях', '10 календарных дней', 'Срок отгрузки указан у каждой позиции.'],
+  ])('если срок одного товара %s, дату не обещаем', (_, eta, expected) => {
     const order = scenarioOrder('paid')
     const items = order.items.map((item) =>
-      item.kind === 'matched' && item.id === 1 ? { ...item, eta: null } : item,
+      item.kind === 'matched' && item.id === 1 ? { ...item, eta } : item,
     )
-    expect(describeOrder({ ...order, items }, today).explanation).toBe(
-      'Для части товаров срок отгрузки ещё уточняем.',
-    )
+    expect(describeOrder({ ...order, items }, today).explanation).toBe(expected)
   })
 })
 
@@ -196,5 +197,19 @@ describe('тексты для разного числа неподобранны
       'Позиции 9, 10 не входят в сумму. Если подберём товары, итог изменится.',
     )
     expect(texts(2, 'confirmed').total).toBe('Позиции 9, 10 в заказ не вошли.')
+  })
+
+  it('не подобрана ни одна: оформлять нечего', () => {
+    expect(texts(10, 'matching').accept).toBeUndefined()
+    expect(describeOrder(orderWithUnmatched(10, 'matching')).action.note).toBeUndefined()
+    expect(texts(10, 'decision').accept).toBeUndefined()
+    expect(texts(10, 'decision').explanation).toMatch(/Можем поискать ещё\.$/)
+  })
+
+  it('подобрана одна: падежи в итоге', () => {
+    const caption = (id: ScenarioId) =>
+      plain(describeOrder(orderWithUnmatched(9, id)).total?.caption ?? '')
+    expect(caption('confirmed')).toBe('Итог за 1 позицию')
+    expect(caption('matching')).toBe('Предварительный итог за 1 из 10 позиций')
   })
 })

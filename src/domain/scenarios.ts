@@ -22,7 +22,7 @@ export const parseScenarioId = (value: string | null): ScenarioId =>
 
 /**
  * Получает состояние из исходной заявки. Цены нигде не придумываются:
- * меняются только этап, оплата и судьба неподобранной позиции.
+ * меняются только этап и оплата, а до начала подбора убираем ещё и предложения.
  */
 export function applyScenario(order: Order, id: ScenarioId): Order {
   switch (id) {
@@ -31,32 +31,23 @@ export function applyScenario(order: Order, id: ScenarioId): Order {
         ...order,
         processing: 'received',
         payment: 'unpaid',
-        items: order.items.map((item) => withoutOffer(item, 'searching')),
+        items: order.items.map(withoutOffer),
       }
     case 'matching':
       return order
     case 'decision':
-      return {
-        ...order,
-        processing: 'decision',
-        payment: 'unpaid',
-        items: resolveUnmatched(order.items, 'unavailable'),
-      }
+      return { ...order, processing: 'decision', payment: 'unpaid' }
     case 'confirmed':
+      return { ...order, processing: 'confirmed', payment: 'unpaid' }
     case 'paid':
-      return {
-        ...order,
-        processing: 'confirmed',
-        payment: id === 'paid' ? 'paid' : 'unpaid',
-        items: resolveUnmatched(order.items, 'excluded'),
-      }
+      return { ...order, processing: 'confirmed', payment: 'paid' }
   }
 }
 
-const resolveUnmatched = (items: OrderItem[], kind: UnmatchedItem['kind']): OrderItem[] =>
-  items.map((item) => (item.kind === 'matched' ? item : withoutOffer(item, kind)))
-
-const withoutOffer = (
-  { id, requestedName, quantity, unit }: OrderItem,
-  kind: UnmatchedItem['kind'],
-): UnmatchedItem => ({ id, requestedName, quantity, unit, kind })
+const withoutOffer = ({ id, requestedName, quantity, unit }: OrderItem): UnmatchedItem => ({
+  id,
+  requestedName,
+  quantity,
+  unit,
+  kind: 'unmatched',
+})

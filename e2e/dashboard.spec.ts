@@ -55,6 +55,23 @@ test('сообщение о решении не появляется у боле
   await expect(page.getByRole('status')).toBeEmpty()
 })
 
+test('сообщение не возвращается после перезагрузки и после «Назад» с оплаты', async ({ page }) => {
+  await page.goto('./?state=decision')
+  await page.getByRole('button', { name: 'Оформить без позиции 10' }).click()
+  await expect(page.getByRole('status')).toContainText('Оформили заказ')
+  await page.getByRole('button', { name: 'Оплатить счёт' }).click()
+  await page.getByRole('button', { name: 'Подтвердить оплату' }).click()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: /ждём оплату/ })).toBeVisible()
+  await expect(page.getByRole('status')).toBeEmpty()
+
+  await page.goto('./?state=decision')
+  await page.getByRole('button', { name: 'Оформить без позиции 10' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /ждём оплату/ })).toBeVisible()
+  await expect(page.getByRole('status')).toBeEmpty()
+})
+
 test('повторный выбор того же состояния не добавляет записей в историю', async ({ page }) => {
   await page.goto('./')
   const historyLength = () => page.evaluate(() => window.history.length)

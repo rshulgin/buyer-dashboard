@@ -1,4 +1,10 @@
-import { formatDate, formatMoney, formatPositions, pluralize } from './format'
+import {
+  formatDate,
+  formatMoney,
+  formatPositions,
+  formatPositionsAccusative,
+  pluralize,
+} from './format'
 import {
   groupByEta,
   isMatched,
@@ -94,14 +100,20 @@ function describePaymentStage(order: Order): Stage {
 
 /** Даты оплаты в данных нет, поэтому днём оплаты в демо считается сегодня. */
 function describeShippingDate(order: Order, today: Date): string {
+  if (order.items.some((item) => isMatched(item) && item.eta === null)) {
+    return 'Для части товаров срок отгрузки ещё уточняем.'
+  }
   const days = longestEtaDays(order.items)
   return days === null
-    ? 'Для части товаров срок отгрузки ещё уточняем.'
+    ? 'Срок отгрузки указан у каждой позиции.'
     : `Отгрузка всех товаров ожидается до ${formatDate(addWorkingDays(today, days))}.`
 }
 
 function describeShipping(order: Order): OrderView['shipping'] {
-  const terms = groupByEta(order.items)
+  const terms = groupByEta(order.items).map(({ eta, count }) => ({
+    eta: eta ?? 'срок уточняем',
+    count,
+  }))
   if (terms.length === 0) return null
   if (order.payment === 'paid') return { label: 'Готовим к отгрузке', terms }
   return { label: order.processing === 'confirmed' ? 'Ждёт оплаты' : 'После оплаты', terms }
@@ -114,8 +126,8 @@ function describeProgress(
   const all = order.items.length
   const { count, ids, names, isMany } = describeUnmatched(order)
   const matched = all - count
-  const accept = count === 0 ? 'Подтвердить заказ' : `Оформить ${withoutUnmatched(order)}`
   const nothing = (label: string) => ({ kind: 'none', label }) as const
+  const accept = describeAccept(order)
 
   switch (order.processing) {
     case 'received':
@@ -134,14 +146,16 @@ function describeProgress(
             ? 'Все товары подобраны. Скоро попросим вас проверить состав и цены.'
             : `Осталось подобрать: ${names}. ` +
               'Когда закончим, попросим вас проверить состав и цены.',
-        action: {
-          kind: 'optional',
-          label: 'От вас пока ничего не требуется',
-          note:
-            `Не хотите ждать? Оформите подобранное: ${formatPositions(matched)}. ` +
-            'Сразу выставим счёт.',
-          accept,
-        },
+        action: accept
+          ? {
+              kind: 'optional',
+              label: 'От вас пока ничего не требуется',
+              note:
+                `Не хотите ждать? Оформите подобранное: ${formatPositions(matched)}. ` +
+                'Сразу выставим счёт.',
+              accept,
+            }
+          : nothing('От вас пока ничего не требуется'),
       }
     case 'decision':
       if (count === 0) {
@@ -157,7 +171,9 @@ function describeProgress(
           `из\u00A0${all}`,
         explanation:
           `У поставщиков нет ${isMany ? 'позиций' : 'позиции'} ${ids}: ${names}. ` +
-          `Можно оформить заказ без ${isMany ? 'них' : 'неё'} или поискать ещё.`,
+          (accept
+            ? `Можно оформить заказ без ${isMany ? 'них' : 'неё'} или поискать ещё.`
+            : 'Можем поискать ещё.'),
         action: {
           kind: 'decide',
           label: `Что делаем с ${isMany ? 'позициями' : 'позицией'} ${ids}?`,
@@ -184,6 +200,13 @@ function describeProgress(
   }
 }
 
+/** Надпись на кнопке оформления. Если не подобрано ничего, оформлять нечего. */
+function describeAccept(order: Order): string | undefined {
+  if (!order.items.some(isMatched)) return undefined
+  const without = withoutUnmatched(order)
+  return without ? `Оформить ${without}` : 'Подтвердить заказ'
+}
+
 function describePayment(order: Order): OrderView['payment'] {
   if (order.payment === 'paid') {
     return { label: 'Оплачено', note: 'Оплата получена полностью.', tone: 'paid' }
@@ -206,8 +229,9 @@ function describeTotal(order: Order): OrderView['total'] {
     amount: pricedTotal(order.items),
     caption:
       order.processing === 'confirmed'
-        ? `Итог за ${formatPositions(matched)}`
-        : `Предварительный итог за ${matched} из\u00A0${all} позиций`,
+        ? `Итог за ${formatPositionsAccusative(matched)}`
+        : `Предварительный итог за ${matched} из\u00A0${all} ` +
+          pluralize(all, ['позиции', 'позиций', 'позиций']),
     note: describeTotalNote(order),
   }
 }

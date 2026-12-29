@@ -1,4 +1,9 @@
-import { formatEta, formatMoney, formatPositions } from '../domain/format'
+import {
+  formatEta,
+  formatMoney,
+  formatPositions,
+  formatPositionsAccusative,
+} from '../domain/format'
 import { isMatched, type Order } from '../domain/order'
 import type { OrderView } from '../domain/status'
 import styles from './Summary.module.css'
@@ -37,7 +42,8 @@ export function Summary({ order, view }: { order: Order; view: OrderView }) {
               Скачать счёт, PDF
             </a>
             <p className={styles.note}>
-              Счёт № {invoice.number} на {formatPositions(order.items.filter(isMatched).length)}.
+              Счёт № {invoice.number} на{' '}
+              {formatPositionsAccusative(order.items.filter(isMatched).length)}.
               Документ тестовый, не для реальных платежей.
             </p>
           </>

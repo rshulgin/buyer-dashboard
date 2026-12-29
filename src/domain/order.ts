@@ -42,13 +42,9 @@ export interface MatchedItem extends RequestedItem {
   eta: string | null
 }
 
-/**
- * Позиция без предложения:
- * searching: ещё подбираем; unavailable: не нашли, решает покупатель;
- * excluded: заказ оформлен без неё.
- */
+/** Позиция без предложения. Что с ней сейчас происходит, определяет этап заявки. */
 export interface UnmatchedItem extends RequestedItem {
-  kind: 'searching' | 'unavailable' | 'excluded'
+  kind: 'unmatched'
 }
 
 export type OrderItem = MatchedItem | UnmatchedItem
@@ -98,7 +94,7 @@ function parseItem(raw: RawItem): OrderItem {
     quantity: raw.quantity,
     unit: raw.unit,
   }
-  if (raw.status === 'pending') return { ...requested, kind: 'searching' }
+  if (raw.status === 'pending') return { ...requested, kind: 'unmatched' }
   if (raw.status !== 'matched') {
     throw new Error(`Позиция ${raw.id}: неизвестный статус «${raw.status}»`)
   }
@@ -107,8 +103,7 @@ function parseItem(raw: RawItem): OrderItem {
   if (!supplierName || !supplierSku || !unitPriceKopecks || !lineTotalKopecks) {
     throw new Error(`Позиция ${raw.id}: подобрана, но нет товара поставщика или цены`)
   }
-  // Количество бывает дробным (2,3 м), поэтому произведение округляем до копейки.
-  if (Math.round(unitPriceKopecks * raw.quantity) !== lineTotalKopecks) {
+  if (roundKopecks(unitPriceKopecks * raw.quantity) !== lineTotalKopecks) {
     throw new Error(`Позиция ${raw.id}: сумма не равна цене, умноженной на количество`)
   }
   return {
@@ -122,6 +117,12 @@ function parseItem(raw: RawItem): OrderItem {
   }
 }
 
+/**
+ * Количество бывает дробным, а 0.35 * 350 в JavaScript даёт 122.49999999999999.
+ * Сначала убираем эту погрешность, затем округляем до копейки.
+ */
+const roundKopecks = (value: number): number => Math.round(Number(value.toFixed(6)))
+
 export const isMatched = (item: OrderItem): item is MatchedItem => item.kind === 'matched'
 
 export const pricedTotal = (items: OrderItem[]): number =>
@@ -133,10 +134,8 @@ export function longestEtaDays(items: OrderItem[]): number | null {
   return days.length === 0 || days.some(Number.isNaN) ? null : Math.max(...days)
 }
 
-export function groupByEta(items: OrderItem[]): { eta: string; count: number }[] {
-  const counts = new Map<string, number>()
-  for (const item of items) {
-    if (isMatched(item) && item.eta) counts.set(item.eta, (counts.get(item.eta) ?? 0) + 1)
-  }
+export function groupByEta(items: OrderItem[]): { eta: string | null; count: number }[] {
+  const counts = new Map<string | null, number>()
+  for (const { eta } of items.filter(isMatched)) counts.set(eta, (counts.get(eta) ?? 0) + 1)
   return Array.from(counts, ([eta, count]) => ({ eta, count }))
 }
