@@ -34,11 +34,36 @@ describe('строка неподобранной позиции зависит 
   })
 })
 
+describe('свёрнутая шкала этапов', () => {
+  it.each([
+    ['?state=received', 'Шаг 1 из 5', 'Заявка получена'],
+    ['', 'Шаг 2 из 5', 'Подбор товаров'],
+    ['?state=decision', 'Шаг 3 из 5', 'Согласование'],
+    ['?state=confirmed', 'Шаг 5 из 5', 'Оплата счёта'],
+    ['?state=paid', 'Пройдены все 5 шагов', 'Счёт оплачен'],
+  ])('%s: %s', (search, step, title) => {
+    open(search)
+    const toggle = screen.getByRole('button', { name: /Все этапы/ })
+    expect(toggle.textContent).toContain(step)
+    expect(toggle.textContent).toContain(title)
+  })
+
+  it('сначала свёрнута, нажатие раскрывает и сворачивает её', () => {
+    open('')
+    const toggle = screen.getByRole('button', { name: /Все этапы/ })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
 describe('решения покупателя', () => {
   it('оформление и оплата меняют состояние, сообщение и фокус', async () => {
     open('')
     click('Оформить без позиции 10')
-    expect(notice()).toBe('Оформили заказ без позиции 10. Счёт готов.')
+    expect(notice()).toBe('Оформили заказ без позиции 10. Счёт можно оплатить.')
     expect(document.activeElement).toBe(headline())
     expect(screen.getByRole('link', { name: 'Скачать счёт, PDF' }).getAttribute('download')).toBe(
       'invoice-DEMO-853933.pdf',

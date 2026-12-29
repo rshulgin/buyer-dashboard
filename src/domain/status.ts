@@ -48,7 +48,7 @@ export interface OrderView {
   payment: { label: string; note: string; tone: 'idle' | 'due' | 'paid' }
   /** null, пока не оценена ни одна позиция. */
   total: { amount: number; caption: string; note: string } | null
-  /** null, пока счёт не выставлен. Счёт выставляем на подтверждённый состав заказа. */
+  /** null, пока нет ни одной цены. До подтверждения заказа счёт предварительный. */
   invoice: (Order['invoice'] & { note: string }) | null
   /** null, пока сроки неизвестны. */
   shipping: { label: string; terms: { eta: string; count: number }[] } | null
@@ -98,7 +98,7 @@ function describePaymentStage(order: Order): Stage {
   return {
     title: 'Оплата счёта',
     ...(order.processing === 'confirmed'
-      ? { hint: 'Счёт выставлен', state: 'current' }
+      ? { hint: 'Счёт можно оплатить', state: 'current' }
       : { hint: 'После подтверждения заказа', state: 'upcoming' }),
   }
 }
@@ -158,7 +158,7 @@ function describeProgress(
               label: 'От вас пока ничего не требуется',
               note:
                 `Не хотите ждать? Оформите подобранное: ${formatPositions(matched)}. ` +
-                'Сразу выставим счёт.',
+                'Счёт сразу можно будет оплатить.',
               accept,
             }
           : nothing('От вас пока ничего не требуется'),
@@ -167,7 +167,8 @@ function describeProgress(
       if (count === 0) {
         return {
           headline: 'Подобрали все товары, проверьте заказ',
-          explanation: 'Проверьте состав, цены и сроки. После подтверждения выставим счёт.',
+          explanation:
+            'Проверьте состав, цены и сроки. После подтверждения счёт можно будет оплатить.',
           action: { kind: 'decide', label: 'Всё верно?', accept },
         }
       }
@@ -223,16 +224,16 @@ function describePayment(order: Order): OrderView['payment'] {
   if (order.processing === 'confirmed') {
     return { label: 'Ждём оплату', note: 'Состав и сумма в счёте окончательные.', tone: 'due' }
   }
-  return {
-    label: 'Счёт ещё не выставлен',
-    note: 'Выставим его, когда вы подтвердите состав заказа. Платить пока не нужно.',
-    tone: 'idle',
-  }
+  const [label, reason] = order.items.some(isMatched)
+    ? ['Счёт предварительный', 'Состав ещё может измениться.']
+    : ['Счёта пока нет', 'Он появится, когда подберём первые товары.']
+  return { label, note: `${reason} Платить пока не нужно.`, tone: 'idle' }
 }
 
 function describeInvoice(order: Order): OrderView['invoice'] {
-  if (order.processing !== 'confirmed') return null
-  const positions = formatPositionsAccusative(order.items.filter(isMatched).length)
+  const matched = order.items.filter(isMatched).length
+  if (matched === 0) return null
+  const positions = formatPositionsAccusative(matched)
   const note =
     `Счёт № ${order.invoice.number} на ${positions}. ` +
     'Документ тестовый, не для реальных платежей.'
@@ -271,7 +272,9 @@ function describeTotalNote(order: Order): string {
 function describeNotices(order: Order): OrderView['notices'] {
   const { ids, isMany } = describeUnmatched(order)
   return {
-    accepted: `${['Оформили заказ', withoutUnmatched(order)].join(' ').trim()}. Счёт готов.`,
+    accepted:
+      `${['Оформили заказ', withoutUnmatched(order)].join(' ').trim()}. ` +
+      'Счёт можно оплатить.',
     searching: `Ищем ${isMany ? 'позиции' : 'позицию'} ${ids} дальше.`,
     paid: 'Оплата подтверждена.',
   }

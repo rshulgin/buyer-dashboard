@@ -15,9 +15,9 @@ interface Props {
 }
 
 export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
-  const done = progress
-    .flatMap(({ stages }) => stages)
-    .filter(({ state }) => state === 'done').length
+  const [isExpanded, setIsExpanded] = useState(false)
+  const all = progress.flatMap(({ stages }) => stages)
+  const done = all.filter(({ state }) => state === 'done').length
   const filledBefore = usePrevious(done)
 
   /** Сколько отрезков закрасится раньше этого. Уже закрашенные в очереди не участвуют. */
@@ -27,7 +27,20 @@ export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
   }
 
   return (
-    <div className={styles.progress} data-waiting={isWaitingForBuyer}>
+    <div className={styles.progress} data-waiting={isWaitingForBuyer} data-expanded={isExpanded}>
+      {/* Кнопка есть только на узком экране: там этапы свёрнуты в одну полосу. */}
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={isExpanded}
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <span className={styles.step}>
+          {done === all.length ? `Пройдены все ${done} шагов` : `Шаг ${done + 1} из ${all.length}`}
+        </span>{' '}
+        <span className={styles.stepTitle}>{(all[done] ?? all.at(-1))?.title}</span>{' '}
+        <span className={styles.more}>Все этапы</span>
+      </button>
       {progress.map(({ title, stages }, index) => (
         <div key={title} className={styles.group}>
           <p id={`progress-${index}`} className={styles.groupTitle}>
