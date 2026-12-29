@@ -53,6 +53,7 @@ export function App() {
           headlineRef={headlineRef}
           onAccept={() => decide('confirmed', `Приняли ваше решение: оформили заказ без позиции ${unmatchedIds(order)}. Счёт готов.`)}
           onKeepSearching={() => decide('matching', `Приняли ваше решение: ищем позицию ${unmatchedIds(order)} дальше.`)}
+          onPaid={() => decide('paid', 'Оплата подтверждена.')}
         />
         <Summary order={order} view={view} />
         <ItemsTable order={order} total={view.total} />

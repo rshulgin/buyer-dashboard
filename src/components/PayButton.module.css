@@ -1,0 +1,49 @@
+.dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.75rem;
+  border: 0;
+  border-top: 4px solid var(--pipe);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.dialog[open] {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dialog::backdrop {
+  background: rgb(22 35 46 / 60%);
+}
+
+.title {
+  padding-right: 2.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.amount {
+  font-size: 2.125rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--ink);
+  background: var(--ground);
+}

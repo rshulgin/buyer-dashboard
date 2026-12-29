@@ -30,10 +30,6 @@
   overflow-wrap: break-word;
 }
 
-.etas {
-  margin-top: 0.75rem;
-}
-
 .calm,
 .required {
   padding: 1rem 1.25rem;
@@ -63,33 +59,6 @@
   display: grid;
   gap: 0.5rem;
   margin-top: 1rem;
-}
-
-.primary,
-.secondary {
-  min-height: 2.875rem;
-  padding: 0.5rem 1rem;
-  border: 2px solid var(--pipe);
-  font: 600 1rem/1.25 var(--font-body);
-  cursor: pointer;
-}
-
-.primary {
-  color: #fff;
-  background: var(--pipe);
-}
-
-.primary:hover {
-  background: #8c3d13;
-}
-
-.secondary {
-  color: var(--pipe);
-  background: transparent;
-}
-
-.secondary:hover {
-  background: var(--surface);
 }
 
 @media (max-width: 48rem) {

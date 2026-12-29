@@ -1,10 +1,10 @@
-import { formatMoney, formatPositions } from '../domain/format'
+import { formatEta, formatMoney, formatPositions } from '../domain/format'
 import { isMatched, type Order } from '../domain/order'
 import type { OrderView } from '../domain/status'
 import styles from './Summary.module.css'
 
 export function Summary({ order, view }: { order: Order; view: OrderView }) {
-  const { total, payment, invoice } = view
+  const { total, payment, invoice, shipping } = view
 
   return (
     <div className={styles.summary}>
@@ -27,21 +27,34 @@ export function Summary({ order, view }: { order: Order; view: OrderView }) {
         <h2 id="payment-title" className={styles.title}>Оплата</h2>
         <p className={styles.value} data-tone={payment.tone}>{payment.label}</p>
         <p className={styles.note}>{payment.note}</p>
+        {invoice && (
+          <>
+            <a
+              className={styles.download}
+              href={`${import.meta.env.BASE_URL}materials/${invoice.filename}`}
+              download={`invoice-${invoice.number}.pdf`}
+            >
+              Скачать счёт, PDF
+            </a>
+            <p className={styles.note}>
+              Счёт № {invoice.number} на {formatPositions(order.items.filter(isMatched).length)}.
+              Документ тестовый, не для реальных платежей.
+            </p>
+          </>
+        )}
       </section>
 
-      {invoice && (
-        <section className={styles.cell} aria-labelledby="invoice-title">
-          <h2 id="invoice-title" className={styles.title}>Счёт № {invoice.number}</h2>
-          <a
-            className={styles.download}
-            href={`${import.meta.env.BASE_URL}materials/${invoice.filename}`}
-            download={`invoice-${invoice.number}.pdf`}
-          >
-            Скачать счёт, PDF
-          </a>
-          <p className={styles.note}>
-            {`На ${formatPositions(order.items.filter(isMatched).length)}.`} Документ тестовый, не для реальных платежей.
-          </p>
+      {shipping && (
+        <section className={styles.cell} aria-labelledby="shipping-title">
+          <h2 id="shipping-title" className={styles.title}>Отгрузка</h2>
+          <p className={styles.value}>{shipping.label}</p>
+          <ul className={styles.terms}>
+            {shipping.terms.map(({ eta, count }) => (
+              <li key={eta}>
+                <strong>{formatPositions(count)}</strong>: {formatEta(eta)}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

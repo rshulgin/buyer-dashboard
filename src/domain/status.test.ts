@@ -27,15 +27,17 @@ describe('демо-состояния', () => {
   )
 })
 
-describe('этапы обработки', () => {
-  it.each<[ScenarioId, string[]]>([
-    ['received', ['current', 'upcoming', 'upcoming', 'upcoming']],
-    ['matching', ['done', 'current', 'upcoming', 'upcoming']],
-    ['decision', ['done', 'done', 'current', 'upcoming']],
-    ['confirmed', ['done', 'done', 'done', 'done']],
-    ['paid', ['done', 'done', 'done', 'done']],
-  ])('%s', (id, expected) => {
-    expect(view(id).stages.map((stage) => stage.state)).toEqual(expected)
+describe('шкала: обработка и оплата', () => {
+  it.each<[ScenarioId, string[], string[]]>([
+    ['received', ['current', 'upcoming', 'upcoming', 'upcoming'], ['upcoming']],
+    ['matching', ['done', 'current', 'upcoming', 'upcoming'], ['upcoming']],
+    ['decision', ['done', 'done', 'current', 'upcoming'], ['upcoming']],
+    ['confirmed', ['done', 'done', 'done', 'done'], ['current']],
+    ['paid', ['done', 'done', 'done', 'done'], ['done']],
+  ])('%s', (id, processing, payment) => {
+    const { progress } = view(id)
+    expect(progress.map(({ title }) => title)).toEqual(['Обработка заявки', 'Оплата'])
+    expect(progress.map(({ stages }) => stages.map(({ state }) => state))).toEqual([processing, payment])
   })
 })
 
@@ -58,7 +60,7 @@ describe('что требуется от покупателя', () => {
 
 describe('оплата отделена от обработки', () => {
   it('этапы обработки одинаковы до и после оплаты', () => {
-    expect(view('confirmed').stages).toEqual(view('paid').stages)
+    expect(view('confirmed').progress[0]).toEqual(view('paid').progress[0])
     expect(view('confirmed').payment.label).toBe('Ждём оплату')
     expect(view('paid').payment.label).toBe('Оплачено')
   })
@@ -86,5 +88,37 @@ describe('итог и счёт', () => {
     for (const id of ['confirmed', 'paid'] as const) {
       expect(view(id).invoice?.number).toBe('DEMO-853933')
     }
+  })
+})
+
+describe('отгрузка', () => {
+  it('до подбора сроков нет', () => {
+    expect(view('received').shipping).toBeNull()
+  })
+  it('сроки из данных видны до оплаты, а после неё начинается подготовка', () => {
+    const terms = [
+      { eta: '2-3 рабочих дня после оплаты', count: 7 },
+      { eta: '5-7 рабочих дней после оплаты', count: 2 },
+    ]
+    expect(view('matching').shipping).toEqual({ label: 'Ждёт оплаты', terms })
+    expect(view('confirmed').shipping).toEqual({ label: 'Ждёт оплаты', terms })
+    expect(view('paid').shipping).toEqual({ label: 'Готовим к отгрузке', terms })
+  })
+})
+
+describe('ожидаемая отгрузка', () => {
+  const today = new Date(2026, 11, 29)
+  const explanation = (id: ScenarioId) => plain(describeOrder(scenarioOrder(id), today).explanation)
+
+  it('после оплаты названа дата по самому долгому сроку: 7 рабочих дней', () => {
+    expect(explanation('paid')).toBe('Отгрузка всех товаров ожидается до 18 января.')
+  })
+  it('до оплаты даты нет', () => {
+    expect(explanation('confirmed')).not.toMatch(/ожидается/)
+  })
+  it('если срок хотя бы одного товара неизвестен, дату не обещаем', () => {
+    const order = scenarioOrder('paid')
+    const items = order.items.map((item) => (item.kind === 'matched' && item.id === 1 ? { ...item, eta: null } : item))
+    expect(describeOrder({ ...order, items }, today).explanation).not.toMatch(/ожидается/)
   })
 })

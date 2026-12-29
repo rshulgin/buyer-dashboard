@@ -48,11 +48,17 @@
   font-size: 0.9375rem;
 }
 
+.terms {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+
 .download {
   display: inline-flex;
   align-items: center;
   min-height: 2.875rem;
-  margin: 0.5rem 0 0.75rem;
+  margin: 0.875rem 0 0.75rem;
   padding: 0.5rem 1.25rem;
   color: #fff;
   background: var(--ink);
@@ -65,7 +71,7 @@
 }
 
 @media (min-width: 48rem) {
-  /* Ячеек две или три: счёт появляется после подтверждения заказа. */
+  /* Ячеек две или три: сроки отгрузки появляются после подбора. */
   .summary {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;

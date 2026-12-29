@@ -115,6 +115,12 @@ export const isMatched = (item: OrderItem): item is MatchedItem => item.kind ===
 export const pricedTotal = (items: OrderItem[]): number =>
   items.filter(isMatched).reduce((sum, item) => sum + item.lineTotal, 0)
 
+/** Самый долгий срок в рабочих днях; null, если он известен не для всех подобранных товаров. */
+export function longestEtaDays(items: OrderItem[]): number | null {
+  const days = items.filter(isMatched).map(({ eta }) => Number(eta?.match(/(\d+) рабоч/)?.[1]))
+  return days.length === 0 || days.some(Number.isNaN) ? null : Math.max(...days)
+}
+
 export function groupByEta(items: OrderItem[]): { eta: string; count: number }[] {
   const counts = new Map<string, number>()
   for (const item of items) {

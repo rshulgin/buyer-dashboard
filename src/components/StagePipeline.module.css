@@ -1,7 +1,31 @@
 /* Этапы нарисованы как трубопровод: отрезок трубы и муфта на стыке. */
+.progress {
+  display: grid;
+  grid-template-columns: 4fr 1fr;
+  gap: 1.5rem;
+}
+
+.group {
+  --accent: var(--pipe);
+  --accent-soft: var(--pipe-soft);
+}
+
+/* Оплата — отдельная труба другого цвета, а не продолжение обработки. */
+.group:last-child {
+  --accent: var(--paid);
+  --accent-soft: #e3f0ea;
+}
+
+.groupTitle {
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 .pipeline {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
 
 .stage {
@@ -9,11 +33,11 @@
 }
 
 .stage[data-state='done'] {
-  --edge: var(--pipe);
+  --edge: var(--accent);
 }
 
 .stage[data-state='current'] {
-  --edge: var(--pipe);
+  --edge: var(--accent);
 }
 
 .pipe {
@@ -33,16 +57,16 @@
 .stage[data-state='current'] .pipe {
   background: linear-gradient(
       -45deg,
-      var(--pipe) 25%,
-      var(--pipe-soft) 25% 50%,
-      var(--pipe) 50% 75%,
-      var(--pipe-soft) 75%
+      var(--accent) 25%,
+      var(--accent-soft) 25% 50%,
+      var(--accent) 50% 75%,
+      var(--accent-soft) 75%
     )
     0 0 / 1rem 1rem;
   animation: flow-right 1.2s linear infinite;
 }
 
-.pipeline[data-waiting='true'] .pipe {
+.progress[data-waiting='true'] .pipe {
   animation-play-state: paused;
 }
 
@@ -51,7 +75,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--pipe);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: 0 0;
 }
@@ -87,7 +111,7 @@
 }
 
 .stage[data-state='done'] .pipe::after {
-  background: var(--pipe);
+  background: var(--accent);
 }
 
 .text {
@@ -105,7 +129,7 @@
 }
 
 .stage[data-state='current'] .state {
-  color: var(--pipe);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -114,8 +138,13 @@
 }
 
 @media (max-width: 48rem) {
-  .pipeline {
+  .progress {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .pipeline {
+    grid-auto-flow: row;
   }
 
   .stage {

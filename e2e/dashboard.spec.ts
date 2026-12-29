@@ -39,6 +39,29 @@ test('покупатель оформляет заказ без ненайден
   await expect(page.getByRole('heading', { name: 'Не нашли 1 товар из 10' })).toBeVisible()
 })
 
+test('покупатель подтверждает оплату в окне', async ({ page }) => {
+  await page.goto('./?state=confirmed')
+  const payButton = page.getByRole('button', { name: 'Оплатить счёт' })
+  const dialog = page.getByRole('dialog', { name: 'Оплата счёта № DEMO-853933' })
+
+  await payButton.click()
+  await expect(dialog).toContainText('131 786 ₽')
+  const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
+  expect(violations.map(({ id }) => id)).toEqual([])
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(/state=confirmed/)
+  await expect(payButton).toBeFocused()
+
+  await payButton.click()
+  await dialog.getByRole('button', { name: 'Подтвердить оплату' }).click()
+  await expect(page).toHaveURL(/state=paid/)
+  await expect(page.getByRole('heading', { name: 'Заказ оплачен, готовим к отгрузке' })).toBeFocused()
+  await expect(page.getByRole('list', { name: 'Оплата' })).toContainText('Готово')
+  await expect(page.getByText(/Отгрузка всех товаров ожидается до \d+\s[а-я]+\./)).toBeVisible()
+})
+
 test('покупатель просит искать дальше', async ({ page }) => {
   await page.goto('./?state=decision')
   await page.getByRole('button', { name: 'Искать дальше' }).click()

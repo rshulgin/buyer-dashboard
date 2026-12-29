@@ -1,7 +1,8 @@
 import type { RefObject } from 'react'
-import { formatEta, formatPositions } from '../domain/format'
-import { groupByEta, type Order } from '../domain/order'
+import type { Order } from '../domain/order'
 import { unmatchedIds, type OrderView } from '../domain/status'
+import buttons from './buttons.module.css'
+import { PayButton } from './PayButton'
 import { StagePipeline } from './StagePipeline'
 import styles from './StatusPanel.module.css'
 
@@ -12,9 +13,18 @@ interface Props {
   headlineRef: RefObject<HTMLHeadingElement | null>
   onAccept: () => void
   onKeepSearching: () => void
+  onPaid: () => void
 }
 
-export function StatusPanel({ order, view, notice, headlineRef, onAccept, onKeepSearching }: Props) {
+export function StatusPanel({
+  order,
+  view,
+  notice,
+  headlineRef,
+  onAccept,
+  onKeepSearching,
+  onPaid,
+}: Props) {
   const { action } = view
   const isRequired = action.kind === 'decide' || action.kind === 'pay'
 
@@ -28,15 +38,6 @@ export function StatusPanel({ order, view, notice, headlineRef, onAccept, onKeep
             {view.headline}
           </h2>
           <p className={styles.explanation}>{view.explanation}</p>
-          {order.payment === 'paid' && (
-            <ul className={styles.etas}>
-              {groupByEta(order.items).map(({ eta, count }) => (
-                <li key={eta}>
-                  <strong>{formatPositions(count)}</strong>: {formatEta(eta)}
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
 
         <div className={isRequired ? styles.required : styles.calm}>
@@ -46,22 +47,31 @@ export function StatusPanel({ order, view, notice, headlineRef, onAccept, onKeep
             <div className={styles.buttons}>
               <button
                 type="button"
-                className={isRequired ? styles.primary : styles.secondary}
+                className={isRequired ? buttons.primary : buttons.secondary}
                 onClick={onAccept}
               >
                 Оформить без позиции {unmatchedIds(order)}
               </button>
               {action.kind === 'decide' && (
-                <button type="button" className={styles.secondary} onClick={onKeepSearching}>
+                <button type="button" className={buttons.secondary} onClick={onKeepSearching}>
                   Искать дальше
                 </button>
               )}
             </div>
           )}
+          {action.kind === 'pay' && view.invoice && view.total && (
+            <div className={styles.buttons}>
+              <PayButton
+                invoiceNumber={view.invoice.number}
+                amount={view.total.amount}
+                onPaid={onPaid}
+              />
+            </div>
+          )}
         </div>
       </div>
 
-      <StagePipeline stages={view.stages} isWaitingForBuyer={isRequired} />
+      <StagePipeline progress={view.progress} isWaitingForBuyer={isRequired} />
     </section>
   )
 }

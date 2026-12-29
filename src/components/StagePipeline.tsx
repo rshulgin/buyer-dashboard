@@ -8,33 +8,36 @@ const STATE_LABEL: Record<StageState, string> = {
 }
 
 interface Props {
-  stages: OrderView['stages']
+  progress: OrderView['progress']
   /** Работа стоит и ждёт покупателя: движение в трубе останавливается. */
   isWaitingForBuyer: boolean
 }
 
-export function StagePipeline({ stages, isWaitingForBuyer }: Props) {
+export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
   return (
-    <ol
-      className={styles.pipeline}
-      data-waiting={isWaitingForBuyer}
-      aria-label="Этапы обработки заявки"
-    >
-      {stages.map(({ title, hint, state }) => (
-        <li
-          key={title}
-          className={styles.stage}
-          data-state={state}
-          aria-current={state === 'current' ? 'step' : undefined}
-        >
-          <span className={styles.pipe} data-pipe aria-hidden="true" />
-          <div className={styles.text}>
-            <p className={styles.state}>{STATE_LABEL[state]}</p>
-            <p className={styles.title}>{title}</p>
-            <p className={styles.hint}>{hint}</p>
-          </div>
-        </li>
+    <div className={styles.progress} data-waiting={isWaitingForBuyer}>
+      {progress.map(({ title, stages }, index) => (
+        <div key={title} className={styles.group}>
+          <p id={`progress-${index}`} className={styles.groupTitle}>{title}</p>
+          <ol className={styles.pipeline} aria-labelledby={`progress-${index}`}>
+            {stages.map((stage, position) => (
+              <li
+                key={position}
+                className={styles.stage}
+                data-state={stage.state}
+                aria-current={stage.state === 'current' ? 'step' : undefined}
+              >
+                <span className={styles.pipe} data-pipe aria-hidden="true" />
+                <div className={styles.text}>
+                  <p className={styles.state}>{STATE_LABEL[stage.state]}</p>
+                  <p className={styles.title}>{stage.title}</p>
+                  <p className={styles.hint}>{stage.hint}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       ))}
-    </ol>
+    </div>
   )
 }

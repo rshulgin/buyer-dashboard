@@ -1,7 +1,14 @@
-import { formatMoney, formatPositions } from './format'
-import { isMatched, pricedTotal, type Order, type ProcessingStage } from './order'
+import { formatDate, formatMoney, formatPositions } from './format'
+import { groupByEta, isMatched, longestEtaDays, pricedTotal, type Order, type ProcessingStage } from './order'
+import { addWorkingDays } from './workdays'
 
 export type StageState = 'done' | 'current' | 'upcoming'
+
+export interface Stage {
+  title: string
+  hint: string
+  state: StageState
+}
 
 export interface OrderView {
   headline: string
@@ -13,12 +20,15 @@ export interface OrderView {
     label: string
     note?: string
   }
-  stages: { title: string; hint: string; state: StageState }[]
+  /** Две отдельные шкалы: обработка заявки и оплата. */
+  progress: { title: string; stages: Stage[] }[]
   payment: { label: string; note: string; tone: 'idle' | 'due' | 'paid' }
   /** null, пока не оценена ни одна позиция. */
   total: { amount: number; caption: string; note: string; isFinal: boolean } | null
   /** null, пока счёт не выставлен. Счёт выставляем на подтверждённый состав заказа. */
   invoice: Order['invoice'] | null
+  /** null, пока сроки неизвестны. */
+  shipping: { label: string; terms: { eta: string; count: number }[] } | null
 }
 
 const STAGES: { id: ProcessingStage; title: string; hint: string }[] = [
@@ -29,17 +39,21 @@ const STAGES: { id: ProcessingStage; title: string; hint: string }[] = [
 ]
 
 /** Переводит состояние заявки на язык покупателя. Все тексты о статусе собраны здесь. */
-export function describeOrder(order: Order): OrderView {
+export function describeOrder(order: Order, today = new Date()): OrderView {
   return {
-    ...describeProgress(order),
-    stages: describeStages(order.processing),
+    ...describeProgress(order, today),
+    progress: [
+      { title: 'Обработка заявки', stages: describeProcessing(order.processing) },
+      { title: 'Оплата', stages: [describePaymentStage(order)] },
+    ],
     payment: describePayment(order),
     total: describeTotal(order),
     invoice: order.processing === 'confirmed' ? order.invoice : null,
+    shipping: describeShipping(order),
   }
 }
 
-function describeStages(processing: ProcessingStage): OrderView['stages'] {
+function describeProcessing(processing: ProcessingStage): Stage[] {
   const current = STAGES.findIndex(({ id }) => id === processing)
   return STAGES.map(({ id, title, hint }, index) => ({
     title,
@@ -51,7 +65,34 @@ function describeStages(processing: ProcessingStage): OrderView['stages'] {
   }))
 }
 
-function describeProgress(order: Order): Pick<OrderView, 'headline' | 'explanation' | 'action'> {
+function describePaymentStage(order: Order): Stage {
+  if (order.payment === 'paid') return { title: 'Счёт оплачен', hint: 'Оплата получена', state: 'done' }
+  return {
+    title: 'Оплата счёта',
+    ...(order.processing === 'confirmed'
+      ? { hint: 'Счёт выставлен', state: 'current' }
+      : { hint: 'После подтверждения заказа', state: 'upcoming' }),
+  }
+}
+
+/** Даты оплаты в данных нет, поэтому днём оплаты в демо считается сегодня. */
+function describeShippingDate(order: Order, today: Date): string {
+  const days = longestEtaDays(order.items)
+  return days === null
+    ? 'Срок отгрузки указан у каждой позиции.'
+    : `Отгрузка всех товаров ожидается до ${formatDate(addWorkingDays(today, days))}.`
+}
+
+function describeShipping(order: Order): OrderView['shipping'] {
+  const terms = groupByEta(order.items)
+  if (terms.length === 0) return null
+  return { label: order.payment === 'paid' ? 'Готовим к отгрузке' : 'Ждёт оплаты', terms }
+}
+
+function describeProgress(
+  order: Order,
+  today: Date,
+): Pick<OrderView, 'headline' | 'explanation' | 'action'> {
   const all = order.items.length
   const matched = order.items.filter(isMatched).length
   const nothing = (label: string) => ({ kind: 'none', label }) as const
@@ -83,7 +124,7 @@ function describeProgress(order: Order): Pick<OrderView, 'headline' | 'explanati
       return order.payment === 'paid'
         ? {
             headline: 'Заказ оплачен, готовим к отгрузке',
-            explanation: 'Срок отгрузки считается от дня оплаты и указан у каждой позиции.',
+            explanation: describeShippingDate(order, today),
             action: nothing('От вас больше ничего не требуется'),
           }
         : {
