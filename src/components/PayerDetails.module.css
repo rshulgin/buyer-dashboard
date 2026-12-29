@@ -15,12 +15,3 @@
   padding-top: 1rem;
   border-top: 2px solid var(--ink);
 }
-
-.list dt {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.list dd {
-  overflow-wrap: anywhere;
-}

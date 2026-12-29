@@ -29,7 +29,13 @@ export type BuyerAction =
   /** Делать ничего не нужно, но можно оформить заказ, не дожидаясь подбора. */
   | { kind: 'optional'; label: string; note: string; accept: string }
   | { kind: 'decide'; label: string; accept?: string; keepSearching?: string }
-  | { kind: 'pay'; label: string; invoiceNumber: string; amount: number }
+  | {
+      kind: 'pay'
+      label: string
+      invoiceNumber: string
+      amount: number
+      payer: Order['payer']
+    }
 
 export interface OrderView {
   headline: string
@@ -197,6 +203,7 @@ function describeProgress(
               label: `Оплатите счёт на ${formatMoney(amount)}`,
               invoiceNumber: order.invoice.number,
               amount,
+              payer: order.payer,
             },
           }
   }

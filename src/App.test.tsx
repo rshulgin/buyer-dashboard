@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { App } from './App'
+import source from './data/order.json'
 
 const open = (search: string) => {
   window.history.pushState(null, '', `/${search}`)
@@ -71,6 +72,14 @@ describe('решения покупателя', () => {
     click('Оформить без позиции 10')
     window.dispatchEvent(new PopStateEvent('popstate'))
     await waitFor(() => expect(notice()).toBe(''))
+  })
+
+  it('в окне оплаты видны реквизиты плательщика', () => {
+    open('?state=confirmed')
+    click('Оплатить счёт')
+    const text = screen.getByRole('dialog').textContent
+    const { name, inn, kpp, address, email } = source.payer
+    for (const value of [name, inn, kpp, address, email]) expect(text).toContain(value)
   })
 
   it('зажатый Enter не подтверждает оплату, отдельное нажатие подтверждает', () => {

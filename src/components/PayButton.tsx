@@ -1,16 +1,19 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { formatMoney } from '../domain/format'
+import type { Order } from '../domain/order'
 import buttons from './buttons.module.css'
 import styles from './PayButton.module.css'
+import { PayerList } from './PayerList'
 
 interface Props {
   invoiceNumber: string
   amount: number
+  payer: Order['payer']
   onPaid: () => void
 }
 
 /** Настоящей оплаты в прототипе нет: окно только подтверждает её и переводит заявку дальше. */
-export function PayButton({ invoiceNumber, amount, onPaid }: Props) {
+export function PayButton({ invoiceNumber, amount, payer, onPaid }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   const confirm = () => {
@@ -38,6 +41,8 @@ export function PayButton({ invoiceNumber, amount, onPaid }: Props) {
           Оплата счёта № {invoiceNumber}
         </h2>
         <p className={styles.amount}>{formatMoney(amount)}</p>
+        <h3 className={styles.payerTitle}>Плательщик</h3>
+        <PayerList payer={payer} className={styles.payer} />
         <p>Это тестовая оплата, деньги не спишутся.</p>
         <button
           type="button"

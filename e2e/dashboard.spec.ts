@@ -101,6 +101,13 @@ test('покупатель подтверждает оплату в окне', a
 
   await payButton.click()
   await expect(dialog).toContainText('131 786 ₽')
+  await expect(dialog.getByRole('definition')).toHaveText([
+    'ООО Учебный покупатель',
+    '0000000000',
+    '000000000',
+    'Учебный адрес, дом 0',
+    'buyer@example.com',
+  ])
   const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
   expect(violations.map(({ id }) => id)).toEqual([])
 
