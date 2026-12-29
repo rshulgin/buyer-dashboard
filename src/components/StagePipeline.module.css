@@ -5,17 +5,14 @@
 }
 
 .stage {
-  --fill: transparent;
   --edge: #87949e;
 }
 
 .stage[data-state='done'] {
-  --fill: var(--pipe);
   --edge: var(--pipe);
 }
 
 .stage[data-state='current'] {
-  --fill: repeating-linear-gradient(-45deg, var(--pipe) 0 6px, var(--pipe-soft) 6px 12px);
   --edge: var(--pipe);
 }
 
@@ -26,11 +23,54 @@
   margin: 0.375rem 0;
   border: 2px solid var(--edge);
   border-left-width: 0;
-  background: var(--fill);
 }
 
 .stage:first-child .pipe {
   border-left-width: 2px;
+}
+
+/* Идущий этап: полосы текут по трубе к следующему. Размер плитки равен шагу анимации. */
+.stage[data-state='current'] .pipe {
+  background: linear-gradient(
+      -45deg,
+      var(--pipe) 25%,
+      var(--pipe-soft) 25% 50%,
+      var(--pipe) 50% 75%,
+      var(--pipe-soft) 75%
+    )
+    0 0 / 1rem 1rem;
+  animation: flow-right 1.2s linear infinite;
+}
+
+.pipeline[data-waiting='true'] .pipe {
+  animation-play-state: paused;
+}
+
+/* Пройденный этап: труба заполняется, когда заявка переходит дальше. */
+.pipe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--pipe);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+.stage[data-state='done'] .pipe::before {
+  transform: none;
+  transition: transform 0.5s ease-out;
+}
+
+@keyframes flow-right {
+  to {
+    background-position: 1rem 0;
+  }
+}
+
+@keyframes flow-down {
+  to {
+    background-position: 0 1rem;
+  }
 }
 
 /* Муфта */
@@ -95,6 +135,14 @@
     border-top-width: 2px;
   }
 
+  .stage[data-state='current'] .pipe {
+    animation-name: flow-down;
+  }
+
+  .stage:not([data-state='done']) .pipe::before {
+    transform: scaleY(0);
+  }
+
   .pipe::after {
     top: auto;
     right: -0.5rem;
@@ -105,5 +153,15 @@
 
   .text {
     padding: 0 0 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-state='current'] .pipe {
+    animation: none;
+  }
+
+  .stage[data-state='done'] .pipe::before {
+    transition: none;
   }
 }

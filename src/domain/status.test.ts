@@ -40,9 +40,12 @@ describe('этапы обработки', () => {
 })
 
 describe('что требуется от покупателя', () => {
-  it('пока идёт подбор, ничего', () => {
+  it('до начала подбора ничего', () => {
     expect(view('received').action.kind).toBe('none')
-    expect(view('matching').action.kind).toBe('none')
+  })
+  it('пока идёт подбор, ничего, но можно не ждать и оформить подобранное', () => {
+    expect(view('matching').action.kind).toBe('optional')
+    expect(view('matching').action.label).toBe('От вас пока ничего не требуется')
   })
   it('если товар не найден, нужно решить, оформлять ли заказ без него', () => {
     expect(view('decision').action.kind).toBe('decide')
@@ -60,24 +63,28 @@ describe('оплата отделена от обработки', () => {
     expect(view('paid').payment.label).toBe('Оплачено')
   })
   it('до подтверждения заказа платить не нужно', () => {
-    expect(view('matching').payment.label).toBe('Не оплачено')
-    expect(view('matching').payment.note).toMatch(/платить пока не нужно/i)
+    for (const id of ['received', 'matching', 'decision'] as const) {
+      expect(view(id).payment.label).toBe('Счёт ещё не выставлен')
+      expect(view(id).payment.note).toMatch(/платить пока не нужно/i)
+    }
   })
 })
 
 describe('итог и счёт', () => {
-  it('до начала подбора нет ни суммы, ни счёта', () => {
+  it('до начала подбора нет суммы', () => {
     expect(view('received').total).toBeNull()
-    expect(scenarioOrder('received').invoice).toBeNull()
   })
   it('итог предварительный, пока судьба позиции 10 не решена', () => {
     expect(view('matching').total?.isFinal).toBe(false)
     expect(view('decision').total?.isFinal).toBe(false)
     expect(view('confirmed').total?.isFinal).toBe(true)
   })
-  it('счёт доступен независимо от того, нужно ли сейчас платить', () => {
-    for (const id of ['matching', 'decision', 'confirmed', 'paid'] as const) {
-      expect(scenarioOrder(id).invoice).not.toBeNull()
+  it('счёт появляется только после подтверждения заказа и остаётся после оплаты', () => {
+    for (const id of ['received', 'matching', 'decision'] as const) {
+      expect(view(id).invoice).toBeNull()
+    }
+    for (const id of ['confirmed', 'paid'] as const) {
+      expect(view(id).invoice?.number).toBe('DEMO-853933')
     }
   })
 })

@@ -57,7 +57,7 @@ export interface Order {
   number: string
   payer: RawOrder['payer']
   items: OrderItem[]
-  invoice: RawOrder['invoice'] | null
+  invoice: RawOrder['invoice']
   /** Обработка и оплата независимы, поэтому это два отдельных поля. */
   processing: ProcessingStage
   payment: PaymentStatus
@@ -74,7 +74,7 @@ export function parseOrder(raw: RawOrder): Order {
     payer: raw.payer,
     items,
     invoice: raw.invoice,
-    // В учебном файле нет поля этапа: он описывает заявку в процессе подбора.
+    // В тестовом файле нет поля этапа: он описывает заявку в процессе подбора.
     processing: 'matching',
     payment: raw.paymentStatus === 'paid' ? 'paid' : 'unpaid',
   }

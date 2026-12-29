@@ -14,8 +14,10 @@ test('основное состояние: 9 из 10 позиций и пред�
   await expect(pending).not.toContainText('₽')
 })
 
-test('PDF-счёт скачивается и совпадает с исходным файлом', async ({ page }) => {
+test('с главной: оформить без позиции 10 и скачать исходный PDF-счёт', async ({ page }) => {
   await page.goto('./')
+  await expect(page.getByRole('link', { name: 'Скачать счёт' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Оформить без позиции 10' }).click()
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Скачать счёт' }).click(),
@@ -41,6 +43,15 @@ test('покупатель просит искать дальше', async ({ pag
   await page.goto('./?state=decision')
   await page.getByRole('button', { name: 'Искать дальше' }).click()
   await expect(page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' })).toBeVisible()
+})
+
+test('идущий этап анимирован, но не при отключённых в системе анимациях', async ({ page }) => {
+  const animation = () =>
+    page.locator('[aria-current="step"] [data-pipe]').evaluate((pipe) => getComputedStyle(pipe).animationName)
+  await page.goto('./')
+  expect(await animation()).not.toBe('none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await animation()).toBe('none')
 })
 
 test('до подбора нет ни суммы, ни счёта', async ({ page }) => {

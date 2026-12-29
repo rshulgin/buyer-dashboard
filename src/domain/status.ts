@@ -7,11 +7,18 @@ export interface OrderView {
   headline: string
   explanation: string
   /** Что нужно сделать покупателю прямо сейчас. */
-  action: { kind: 'none' | 'decide' | 'pay'; label: string }
+  action: {
+    /** optional: делать ничего не нужно, но можно оформить заказ, не дожидаясь подбора. */
+    kind: 'none' | 'optional' | 'decide' | 'pay'
+    label: string
+    note?: string
+  }
   stages: { title: string; hint: string; state: StageState }[]
   payment: { label: string; note: string; tone: 'idle' | 'due' | 'paid' }
   /** null, пока не оценена ни одна позиция. */
   total: { amount: number; caption: string; note: string; isFinal: boolean } | null
+  /** null, пока счёт не выставлен. Счёт выставляем на подтверждённый состав заказа. */
+  invoice: Order['invoice'] | null
 }
 
 const STAGES: { id: ProcessingStage; title: string; hint: string }[] = [
@@ -28,6 +35,7 @@ export function describeOrder(order: Order): OrderView {
     stages: describeStages(order.processing),
     payment: describePayment(order),
     total: describeTotal(order),
+    invoice: order.processing === 'confirmed' ? order.invoice : null,
   }
 }
 
@@ -59,7 +67,11 @@ function describeProgress(order: Order): Pick<OrderView, 'headline' | 'explanati
       return {
         headline: `Подбираем товары: готово ${matched} из\u00A0${all}`,
         explanation: `Осталось подобрать: ${unmatchedNames(order)}. Когда закончим, попросим вас проверить состав и цены.`,
-        action: nothing('От вас пока ничего не требуется'),
+        action: {
+          kind: 'optional',
+          label: 'От вас пока ничего не требуется',
+          note: `Не хотите ждать? Оформите подобранное: ${formatPositions(matched)}. Сразу выставим счёт.`,
+        },
       }
     case 'decision':
       return {
@@ -92,12 +104,9 @@ function describePayment(order: Order): OrderView['payment'] {
   if (order.processing === 'confirmed') {
     return { label: 'Ждём оплату', note: 'Счёт окончательный, его можно оплачивать.', tone: 'due' }
   }
-  if (!order.invoice) {
-    return { label: 'Счёта пока нет', note: 'Подготовим его, когда подберём товары.', tone: 'idle' }
-  }
   return {
-    label: 'Не оплачено',
-    note: 'Платить пока не нужно: состав заказа ещё не подтверждён.',
+    label: 'Счёт ещё не выставлен',
+    note: 'Выставим его, когда вы подтвердите состав заказа. Платить пока не нужно.',
     tone: 'idle',
   }
 }

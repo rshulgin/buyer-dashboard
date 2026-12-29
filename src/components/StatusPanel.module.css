@@ -49,6 +49,11 @@
   background: var(--pipe-soft);
 }
 
+.actionNote {
+  margin-top: 0.25rem;
+  color: var(--ink);
+}
+
 .required .actionLabel {
   font-size: 1.125rem;
   font-weight: 600;

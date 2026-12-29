@@ -7,9 +7,19 @@ const STATE_LABEL: Record<StageState, string> = {
   upcoming: 'Дальше',
 }
 
-export function StagePipeline({ stages }: { stages: OrderView['stages'] }) {
+interface Props {
+  stages: OrderView['stages']
+  /** Работа стоит и ждёт покупателя: движение в трубе останавливается. */
+  isWaitingForBuyer: boolean
+}
+
+export function StagePipeline({ stages, isWaitingForBuyer }: Props) {
   return (
-    <ol className={styles.pipeline} aria-label="Этапы обработки заявки">
+    <ol
+      className={styles.pipeline}
+      data-waiting={isWaitingForBuyer}
+      aria-label="Этапы обработки заявки"
+    >
       {stages.map(({ title, hint, state }) => (
         <li
           key={title}
@@ -17,7 +27,7 @@ export function StagePipeline({ stages }: { stages: OrderView['stages'] }) {
           data-state={state}
           aria-current={state === 'current' ? 'step' : undefined}
         >
-          <span className={styles.pipe} aria-hidden="true" />
+          <span className={styles.pipe} data-pipe aria-hidden="true" />
           <div className={styles.text}>
             <p className={styles.state}>{STATE_LABEL[state]}</p>
             <p className={styles.title}>{title}</p>

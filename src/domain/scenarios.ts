@@ -11,7 +11,7 @@ export const SCENARIOS = [
 
 export type ScenarioId = (typeof SCENARIOS)[number]['id']
 
-/** Соответствует исходным учебным данным без изменений. */
+/** Соответствует исходным тестовым данным без изменений. */
 export const DEFAULT_SCENARIO: ScenarioId = 'matching'
 
 export const parseScenarioId = (value: string | null): ScenarioId =>
@@ -27,7 +27,6 @@ export function applyScenario(order: Order, id: ScenarioId): Order {
       return {
         ...order,
         processing: 'received',
-        invoice: null,
         items: order.items.map((item) => withoutOffer(item, 'searching')),
       }
     case 'matching':

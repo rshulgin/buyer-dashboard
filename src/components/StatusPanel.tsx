@@ -16,6 +16,7 @@ interface Props {
 
 export function StatusPanel({ order, view, notice, headlineRef, onAccept, onKeepSearching }: Props) {
   const { action } = view
+  const isRequired = action.kind === 'decide' || action.kind === 'pay'
 
   return (
     <section className={styles.panel} aria-labelledby="status-headline">
@@ -38,22 +39,29 @@ export function StatusPanel({ order, view, notice, headlineRef, onAccept, onKeep
           )}
         </div>
 
-        <div className={action.kind === 'none' ? styles.calm : styles.required}>
+        <div className={isRequired ? styles.required : styles.calm}>
           <p className={styles.actionLabel}>{action.label}</p>
-          {action.kind === 'decide' && (
+          {action.note && <p className={styles.actionNote}>{action.note}</p>}
+          {(action.kind === 'decide' || action.kind === 'optional') && (
             <div className={styles.buttons}>
-              <button type="button" className={styles.primary} onClick={onAccept}>
+              <button
+                type="button"
+                className={isRequired ? styles.primary : styles.secondary}
+                onClick={onAccept}
+              >
                 Оформить без позиции {unmatchedIds(order)}
               </button>
-              <button type="button" className={styles.secondary} onClick={onKeepSearching}>
-                Искать дальше
-              </button>
+              {action.kind === 'decide' && (
+                <button type="button" className={styles.secondary} onClick={onKeepSearching}>
+                  Искать дальше
+                </button>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      <StagePipeline stages={view.stages} />
+      <StagePipeline stages={view.stages} isWaitingForBuyer={isRequired} />
     </section>
   )
 }

@@ -51,7 +51,7 @@ export function App() {
           view={view}
           notice={notice}
           headlineRef={headlineRef}
-          onAccept={() => decide('confirmed', `Приняли ваше решение: оформили заказ без позиции ${unmatchedIds(order)}.`)}
+          onAccept={() => decide('confirmed', `Приняли ваше решение: оформили заказ без позиции ${unmatchedIds(order)}. Счёт готов.`)}
           onKeepSearching={() => decide('matching', `Приняли ваше решение: ищем позицию ${unmatchedIds(order)} дальше.`)}
         />
         <Summary order={order} view={view} />
@@ -59,7 +59,7 @@ export function App() {
         <PayerDetails payer={order.payer} />
 
         <footer className={styles.footer}>
-          Учебный прототип. Все реквизиты и документы вымышлены.
+          Тестовый прототип. Все реквизиты и документы вымышлены.
         </footer>
       </main>
     </>

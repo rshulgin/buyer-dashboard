@@ -4,7 +4,7 @@ import type { OrderView } from '../domain/status'
 import styles from './Summary.module.css'
 
 export function Summary({ order, view }: { order: Order; view: OrderView }) {
-  const { total, payment } = view
+  const { total, payment, invoice } = view
 
   return (
     <div className={styles.summary}>
@@ -29,18 +29,18 @@ export function Summary({ order, view }: { order: Order; view: OrderView }) {
         <p className={styles.note}>{payment.note}</p>
       </section>
 
-      {order.invoice && (
+      {invoice && (
         <section className={styles.cell} aria-labelledby="invoice-title">
-          <h2 id="invoice-title" className={styles.title}>Счёт № {order.invoice.number}</h2>
+          <h2 id="invoice-title" className={styles.title}>Счёт № {invoice.number}</h2>
           <a
             className={styles.download}
-            href={`${import.meta.env.BASE_URL}materials/${order.invoice.filename}`}
-            download={`invoice-${order.invoice.number}.pdf`}
+            href={`${import.meta.env.BASE_URL}materials/${invoice.filename}`}
+            download={`invoice-${invoice.number}.pdf`}
           >
             Скачать счёт, PDF
           </a>
           <p className={styles.note}>
-            {`На ${formatPositions(order.items.filter(isMatched).length)}.`} Документ учебный, не для реальных платежей.
+            {`На ${formatPositions(order.items.filter(isMatched).length)}.`} Документ тестовый, не для реальных платежей.
           </p>
         </section>
       )}

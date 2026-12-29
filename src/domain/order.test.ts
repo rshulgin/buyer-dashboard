@@ -10,7 +10,7 @@ const withItem = (index: number, patch: Partial<RawOrder['items'][number]>): Raw
   items: raw.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
 })
 
-describe('учебные данные', () => {
+describe('тестовые данные', () => {
   it('содержат 10 позиций: 9 подобраны, одна ожидает подбора', () => {
     expect(order.items).toHaveLength(10)
     expect(order.items.filter((item) => item.kind === 'matched')).toHaveLength(9)
