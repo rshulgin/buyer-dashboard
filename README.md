@@ -2,7 +2,7 @@
 
 Прототип страницы одной заявки. Покупатель видит, что сейчас происходит с заказом, какие товары подобраны, сколько они стоят и нужно ли ему что-то сделать.
 
-**Демо:** https://rshulgin.github.io/buyer-dashboard/
+**Демо:** https://buyerdashboard-demo.shulgin.pro/
 
 Все реквизиты и документы учебные. Счёт не предназначен для оплаты.
 
@@ -95,7 +95,7 @@ npm run test:e2e
 Те же проверки в браузере на опубликованном сайте:
 
 ```bash
-BASE_URL=https://rshulgin.github.io/buyer-dashboard/ npm run test:e2e
+BASE_URL=https://buyerdashboard-demo.shulgin.pro/ npm run test:e2e
 ```
 
 ## Публикация
