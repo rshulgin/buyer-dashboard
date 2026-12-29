@@ -36,16 +36,18 @@ describe('строка неподобранной позиции зависит 
 
 describe('свёрнутая шкала этапов', () => {
   it.each([
-    ['?state=received', 'Шаг 1 из 5', 'Заявка получена'],
-    ['', 'Шаг 2 из 5', 'Подбор товаров'],
-    ['?state=decision', 'Шаг 3 из 5', 'Согласование'],
-    ['?state=confirmed', 'Шаг 5 из 5', 'Оплата счёта'],
-    ['?state=paid', 'Пройдены все 5 шагов', 'Счёт оплачен'],
+    ['?state=received', 'Шаг 1 из 4', 'Заявка получена'],
+    ['', 'Шаг 2 из 4', 'Подбор товаров'],
+    ['?state=decision', 'Шаг 3 из 4', 'Согласование'],
+    ['?state=confirmed', 'Обработка завершена', 'Заказ подтверждён'],
+    ['?state=paid', 'Обработка завершена', 'Заказ подтверждён'],
   ])('%s: %s', (search, step, title) => {
     open(search)
     const toggle = screen.getByRole('button', { name: /Все этапы/ })
     expect(toggle.textContent).toContain(step)
     expect(toggle.textContent).toContain(title)
+    // Оплата — отдельный процесс и в шаги обработки не входит.
+    expect(toggle.textContent).not.toMatch(/оплат|оплач/i)
   })
 
   it('сначала свёрнута, нажатие раскрывает и сворачивает её', () => {
