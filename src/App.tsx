@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import styles from './App.module.css'
 import { DemoBar } from './components/DemoBar'
 import { ItemsTable } from './components/ItemsTable'
@@ -8,14 +8,13 @@ import { Summary } from './components/Summary'
 import source from './data/order.json'
 import { parseOrder } from './domain/order'
 import { applyScenario, type ScenarioId } from './domain/scenarios'
-import { describeOrder, unmatchedIds } from './domain/status'
+import { describeOrder } from './domain/status'
 import { useScenario } from './useScenario'
 
 const baseOrder = parseOrder(source)
 
 export function App() {
-  const [scenario, setScenario] = useScenario()
-  const [notice, setNotice] = useState('')
+  const { scenario, notice, setScenario } = useScenario()
   const headlineRef = useRef<HTMLHeadingElement>(null)
 
   const order = applyScenario(baseOrder, scenario)
@@ -25,21 +24,15 @@ export function App() {
     document.title = `${view.headline} · Заявка № ${order.number}`
   }, [view.headline, order.number])
 
-  const showScenario = (id: ScenarioId) => {
-    setNotice('')
-    setScenario(id)
-  }
-
   /** Кнопки решения после нажатия исчезают, поэтому переводим фокус на новый статус. */
   const decide = (id: ScenarioId, message: string) => {
-    setNotice(message)
-    setScenario(id)
+    setScenario(id, message)
     headlineRef.current?.focus()
   }
 
   return (
     <>
-      <DemoBar current={scenario} onSelect={showScenario} />
+      <DemoBar current={scenario} onSelect={(id) => setScenario(id)} />
       <main className={styles.page}>
         <header className={styles.header}>
           <h1 className={styles.title}>Заявка № {order.number}</h1>
@@ -47,13 +40,12 @@ export function App() {
         </header>
 
         <StatusPanel
-          order={order}
           view={view}
           notice={notice}
           headlineRef={headlineRef}
-          onAccept={() => decide('confirmed', `Приняли ваше решение: оформили заказ без позиции ${unmatchedIds(order)}. Счёт готов.`)}
-          onKeepSearching={() => decide('matching', `Приняли ваше решение: ищем позицию ${unmatchedIds(order)} дальше.`)}
-          onPaid={() => decide('paid', 'Оплата подтверждена.')}
+          onAccept={() => decide('confirmed', view.notices.accepted)}
+          onKeepSearching={() => decide('matching', view.notices.searching)}
+          onPaid={() => decide('paid', view.notices.paid)}
         />
         <Summary order={order} view={view} />
         <ItemsTable order={order} total={view.total} />

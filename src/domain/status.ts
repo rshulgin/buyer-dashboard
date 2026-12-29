@@ -1,5 +1,12 @@
-import { formatDate, formatMoney, formatPositions } from './format'
-import { groupByEta, isMatched, longestEtaDays, pricedTotal, type Order, type ProcessingStage } from './order'
+import { formatDate, formatMoney, formatPositions, pluralize } from './format'
+import {
+  groupByEta,
+  isMatched,
+  longestEtaDays,
+  pricedTotal,
+  type Order,
+  type ProcessingStage,
+} from './order'
 import { addWorkingDays } from './workdays'
 
 export type StageState = 'done' | 'current' | 'upcoming'
@@ -19,12 +26,17 @@ export interface OrderView {
     kind: 'none' | 'optional' | 'decide' | 'pay'
     label: string
     note?: string
+    /** Надписи на кнопках. Если надписи нет, нет и кнопки. */
+    accept?: string
+    keepSearching?: string
   }
+  /** Сообщения, которые подтверждают действие покупателя. */
+  notices: { accepted: string; searching: string; paid: string }
   /** Две отдельные шкалы: обработка заявки и оплата. */
   progress: { title: string; stages: Stage[] }[]
   payment: { label: string; note: string; tone: 'idle' | 'due' | 'paid' }
   /** null, пока не оценена ни одна позиция. */
-  total: { amount: number; caption: string; note: string; isFinal: boolean } | null
+  total: { amount: number; caption: string; note: string } | null
   /** null, пока счёт не выставлен. Счёт выставляем на подтверждённый состав заказа. */
   invoice: Order['invoice'] | null
   /** null, пока сроки неизвестны. */
@@ -38,10 +50,11 @@ const STAGES: { id: ProcessingStage; title: string; hint: string }[] = [
   { id: 'confirmed', title: 'Заказ подтверждён', hint: 'Состав и сумма зафиксированы' },
 ]
 
-/** Переводит состояние заявки на язык покупателя. Все тексты о статусе собраны здесь. */
+/** Переводит состояние заявки на язык покупателя. */
 export function describeOrder(order: Order, today = new Date()): OrderView {
   return {
     ...describeProgress(order, today),
+    notices: describeNotices(order),
     progress: [
       { title: 'Обработка заявки', stages: describeProcessing(order.processing) },
       { title: 'Оплата', stages: [describePaymentStage(order)] },
@@ -59,14 +72,18 @@ function describeProcessing(processing: ProcessingStage): Stage[] {
     title,
     hint,
     // Последний этап — результат, а не работа: когда он наступил, он уже пройден.
-    state: index < current || (index === current && id === 'confirmed')
-      ? 'done'
-      : index === current ? 'current' : 'upcoming',
+    state:
+      index < current || (index === current && id === 'confirmed')
+        ? 'done'
+        : index === current
+          ? 'current'
+          : 'upcoming',
   }))
 }
 
 function describePaymentStage(order: Order): Stage {
-  if (order.payment === 'paid') return { title: 'Счёт оплачен', hint: 'Оплата получена', state: 'done' }
+  if (order.payment === 'paid')
+    return { title: 'Счёт оплачен', hint: 'Оплата получена', state: 'done' }
   return {
     title: 'Оплата счёта',
     ...(order.processing === 'confirmed'
@@ -79,14 +96,15 @@ function describePaymentStage(order: Order): Stage {
 function describeShippingDate(order: Order, today: Date): string {
   const days = longestEtaDays(order.items)
   return days === null
-    ? 'Срок отгрузки указан у каждой позиции.'
+    ? 'Для части товаров срок отгрузки ещё уточняем.'
     : `Отгрузка всех товаров ожидается до ${formatDate(addWorkingDays(today, days))}.`
 }
 
 function describeShipping(order: Order): OrderView['shipping'] {
   const terms = groupByEta(order.items)
   if (terms.length === 0) return null
-  return { label: order.payment === 'paid' ? 'Готовим к отгрузке' : 'Ждёт оплаты', terms }
+  if (order.payment === 'paid') return { label: 'Готовим к отгрузке', terms }
+  return { label: order.processing === 'confirmed' ? 'Ждёт оплаты' : 'После оплаты', terms }
 }
 
 function describeProgress(
@@ -94,31 +112,58 @@ function describeProgress(
   today: Date,
 ): Pick<OrderView, 'headline' | 'explanation' | 'action'> {
   const all = order.items.length
-  const matched = order.items.filter(isMatched).length
+  const { count, ids, names, isMany } = describeUnmatched(order)
+  const matched = all - count
+  const accept = count === 0 ? 'Подтвердить заказ' : `Оформить ${withoutUnmatched(order)}`
   const nothing = (label: string) => ({ kind: 'none', label }) as const
 
   switch (order.processing) {
     case 'received':
       return {
         headline: 'Заявка получена, скоро начнём подбор',
-        explanation: `В заявке ${formatPositions(all)}. Подберём товары у поставщиков, и здесь появятся цены и сроки отгрузки.`,
+        explanation:
+          `В заявке ${formatPositions(all)}. Подберём товары у поставщиков, ` +
+          'и здесь появятся цены и сроки отгрузки.',
         action: nothing('От вас пока ничего не требуется'),
       }
     case 'matching':
       return {
         headline: `Подбираем товары: готово ${matched} из\u00A0${all}`,
-        explanation: `Осталось подобрать: ${unmatchedNames(order)}. Когда закончим, попросим вас проверить состав и цены.`,
+        explanation:
+          count === 0
+            ? 'Все товары подобраны. Скоро попросим вас проверить состав и цены.'
+            : `Осталось подобрать: ${names}. ` +
+              'Когда закончим, попросим вас проверить состав и цены.',
         action: {
           kind: 'optional',
           label: 'От вас пока ничего не требуется',
-          note: `Не хотите ждать? Оформите подобранное: ${formatPositions(matched)}. Сразу выставим счёт.`,
+          note:
+            `Не хотите ждать? Оформите подобранное: ${formatPositions(matched)}. ` +
+            'Сразу выставим счёт.',
+          accept,
         },
       }
     case 'decision':
+      if (count === 0) {
+        return {
+          headline: 'Подобрали все товары, проверьте заказ',
+          explanation: 'Проверьте состав, цены и сроки. После подтверждения выставим счёт.',
+          action: { kind: 'decide', label: 'Всё верно?', accept },
+        }
+      }
       return {
-        headline: `Не нашли ${all - matched} товар из\u00A0${all}`,
-        explanation: `У поставщиков нет позиции ${unmatchedIds(order)}: ${unmatchedNames(order)}. Можно оформить заказ без неё или поискать ещё.`,
-        action: { kind: 'decide', label: `Что делаем с позицией ${unmatchedIds(order)}?` },
+        headline:
+          `Не нашли ${count} ${pluralize(count, ['товар', 'товара', 'товаров'])} ` +
+          `из\u00A0${all}`,
+        explanation:
+          `У поставщиков нет ${isMany ? 'позиций' : 'позиции'} ${ids}: ${names}. ` +
+          `Можно оформить заказ без ${isMany ? 'них' : 'неё'} или поискать ещё.`,
+        action: {
+          kind: 'decide',
+          label: `Что делаем с ${isMany ? 'позициями' : 'позицией'} ${ids}?`,
+          accept,
+          keepSearching: 'Искать дальше',
+        },
       }
     case 'confirmed':
       return order.payment === 'paid'
@@ -129,7 +174,8 @@ function describeProgress(
           }
         : {
             headline: 'Заказ подтверждён, ждём оплату',
-            explanation: 'Состав и сумма больше не изменятся. Срок отгрузки считается от дня оплаты.',
+            explanation:
+              'Состав и сумма больше не изменятся. Срок отгрузки считается от дня оплаты.',
             action: {
               kind: 'pay',
               label: `Оплатите счёт на ${formatMoney(pricedTotal(order.items))}`,
@@ -153,29 +199,54 @@ function describePayment(order: Order): OrderView['payment'] {
 }
 
 function describeTotal(order: Order): OrderView['total'] {
-  const matched = order.items.filter(isMatched).length
+  const all = order.items.length
+  const matched = all - describeUnmatched(order).count
   if (matched === 0) return null
-
-  const isFinal = order.processing === 'confirmed'
-  const unmatched = unmatchedIds(order)
-  const note = isFinal
-    ? `Позиция ${unmatched} в заказ не вошла.`
-    : order.processing === 'decision'
-      ? `Позиция ${unmatched} не входит в сумму. Без неё итог останется таким.`
-      : `Позиция ${unmatched} не входит в сумму. Если подберём товар, итог изменится.`
-
   return {
     amount: pricedTotal(order.items),
-    caption: isFinal
-      ? `Итог за ${formatPositions(matched)}`
-      : `Предварительный итог за ${matched} из\u00A0${order.items.length} позиций`,
-    note: unmatched ? note : '',
-    isFinal,
+    caption:
+      order.processing === 'confirmed'
+        ? `Итог за ${formatPositions(matched)}`
+        : `Предварительный итог за ${matched} из\u00A0${all} позиций`,
+    note: describeTotalNote(order),
   }
 }
 
-export const unmatchedIds = (order: Order): string =>
-  order.items.filter((item) => !isMatched(item)).map((item) => item.id).join(', ')
+function describeTotalNote(order: Order): string {
+  const { count, ids, isMany } = describeUnmatched(order)
+  if (count === 0) return 'В сумму входят все позиции заявки.'
 
-const unmatchedNames = (order: Order): string =>
-  order.items.filter((item) => !isMatched(item)).map((item) => item.requestedName).join('; ')
+  const subject = `${isMany ? 'Позиции' : 'Позиция'} ${ids}`
+  if (order.processing === 'confirmed') {
+    return `${subject} в заказ не ${isMany ? 'вошли' : 'вошла'}.`
+  }
+  const excluded = `${subject} не ${isMany ? 'входят' : 'входит'} в сумму.`
+  return order.processing === 'decision'
+    ? `${excluded} Без ${isMany ? 'них' : 'неё'} итог останется таким.`
+    : `${excluded} Если подберём ${isMany ? 'товары' : 'товар'}, итог изменится.`
+}
+
+function describeNotices(order: Order): OrderView['notices'] {
+  const { ids, isMany } = describeUnmatched(order)
+  return {
+    accepted: `${['Оформили заказ', withoutUnmatched(order)].join(' ').trim()}. Счёт готов.`,
+    searching: `Ищем ${isMany ? 'позиции' : 'позицию'} ${ids} дальше.`,
+    paid: 'Оплата подтверждена.',
+  }
+}
+
+/** «без позиции 10», «без позиций 9, 10» или пустая строка, если подобрано всё. */
+function withoutUnmatched(order: Order): string {
+  const { count, ids, isMany } = describeUnmatched(order)
+  return count === 0 ? '' : `без ${isMany ? 'позиций' : 'позиции'} ${ids}`
+}
+
+function describeUnmatched(order: Order) {
+  const items = order.items.filter((item) => !isMatched(item))
+  return {
+    count: items.length,
+    isMany: items.length > 1,
+    ids: items.map(({ id }) => id).join(', '),
+    names: items.map(({ requestedName }) => requestedName).join('; '),
+  }
+}

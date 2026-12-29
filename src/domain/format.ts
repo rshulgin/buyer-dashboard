@@ -19,7 +19,9 @@ export function formatEta(eta: string): string {
 }
 
 export const formatDate = (date: Date): string =>
-  new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(date).replace(' ', NBSP)
+  new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
+    .format(date)
+    .replace(' ', NBSP)
 
 /** Не даёт оторвать единицу измерения от числа в названии товара: «2000 мм», «3 м». */
 export const formatProductName = (name: string): string =>

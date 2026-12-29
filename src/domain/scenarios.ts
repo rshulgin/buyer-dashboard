@@ -11,7 +11,10 @@ export const SCENARIOS = [
 
 export type ScenarioId = (typeof SCENARIOS)[number]['id']
 
-/** Соответствует исходным тестовым данным без изменений. */
+/**
+ * Позиции и суммы ровно как в исходных данных. Счёт там уже есть,
+ * но покупателю мы показываем его только после подтверждения заказа.
+ */
 export const DEFAULT_SCENARIO: ScenarioId = 'matching'
 
 export const parseScenarioId = (value: string | null): ScenarioId =>
@@ -27,16 +30,26 @@ export function applyScenario(order: Order, id: ScenarioId): Order {
       return {
         ...order,
         processing: 'received',
+        payment: 'unpaid',
         items: order.items.map((item) => withoutOffer(item, 'searching')),
       }
     case 'matching':
       return order
     case 'decision':
-      return { ...order, processing: 'decision', items: resolveUnmatched(order.items, 'unavailable') }
+      return {
+        ...order,
+        processing: 'decision',
+        payment: 'unpaid',
+        items: resolveUnmatched(order.items, 'unavailable'),
+      }
     case 'confirmed':
-      return { ...order, processing: 'confirmed', items: resolveUnmatched(order.items, 'excluded') }
     case 'paid':
-      return { ...applyScenario(order, 'confirmed'), payment: 'paid' }
+      return {
+        ...order,
+        processing: 'confirmed',
+        payment: id === 'paid' ? 'paid' : 'unpaid',
+        items: resolveUnmatched(order.items, 'excluded'),
+      }
   }
 }
 

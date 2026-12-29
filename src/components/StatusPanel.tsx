@@ -1,13 +1,11 @@
 import type { RefObject } from 'react'
-import type { Order } from '../domain/order'
-import { unmatchedIds, type OrderView } from '../domain/status'
+import type { OrderView } from '../domain/status'
 import buttons from './buttons.module.css'
 import { PayButton } from './PayButton'
 import { StagePipeline } from './StagePipeline'
 import styles from './StatusPanel.module.css'
 
 interface Props {
-  order: Order
   view: OrderView
   notice: string
   headlineRef: RefObject<HTMLHeadingElement | null>
@@ -17,7 +15,6 @@ interface Props {
 }
 
 export function StatusPanel({
-  order,
   view,
   notice,
   headlineRef,
@@ -43,18 +40,18 @@ export function StatusPanel({
         <div className={isRequired ? styles.required : styles.calm}>
           <p className={styles.actionLabel}>{action.label}</p>
           {action.note && <p className={styles.actionNote}>{action.note}</p>}
-          {(action.kind === 'decide' || action.kind === 'optional') && (
+          {action.accept && (
             <div className={styles.buttons}>
               <button
                 type="button"
                 className={isRequired ? buttons.primary : buttons.secondary}
                 onClick={onAccept}
               >
-                Оформить без позиции {unmatchedIds(order)}
+                {action.accept}
               </button>
-              {action.kind === 'decide' && (
+              {action.keepSearching && (
                 <button type="button" className={buttons.secondary} onClick={onKeepSearching}>
-                  Искать дальше
+                  {action.keepSearching}
                 </button>
               )}
             </div>

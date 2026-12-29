@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 // BASE_URL позволяет прогнать те же проверки на опубликованном сайте.
 const remote = process.env.BASE_URL
+const preview = 'npm run preview -- --port 4173 --strictPort'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -14,8 +15,8 @@ export default defineConfig({
   webServer: remote
     ? undefined
     : {
-        command: 'npm run preview -- --port 4173 --strictPort',
+        // Собираем заново, чтобы не проверять старый dist. В CI сборка идёт отдельным шагом.
+        command: process.env.CI ? preview : `npm run build && ${preview}`,
         url: 'http://localhost:4173/',
-        reuseExistingServer: !process.env.CI,
       },
 })

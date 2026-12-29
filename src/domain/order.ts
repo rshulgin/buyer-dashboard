@@ -2,6 +2,9 @@
 export interface RawOrder {
   number: string
   paymentStatus: string
+  processedCount: number
+  totalCount: number
+  currency: string
   totalKopecks: number
   payer: { name: string; inn: string; kpp: string; address: string; email: string }
   invoice: { number: string; filename: string }
@@ -50,33 +53,41 @@ export interface UnmatchedItem extends RequestedItem {
 
 export type OrderItem = MatchedItem | UnmatchedItem
 
-export type ProcessingStage = 'received' | 'matching' | 'decision' | 'confirmed'
-export type PaymentStatus = 'unpaid' | 'paid'
+/** Обработка и оплата записаны отдельно, но оплатить можно только подтверждённый заказ. */
+type OrderState =
+  | { processing: 'received' | 'matching' | 'decision'; payment: 'unpaid' }
+  | { processing: 'confirmed'; payment: 'unpaid' | 'paid' }
 
-export interface Order {
+export type ProcessingStage = OrderState['processing']
+
+export type Order = OrderState & {
   number: string
   payer: RawOrder['payer']
   items: OrderItem[]
   invoice: RawOrder['invoice']
-  /** Обработка и оплата независимы, поэтому это два отдельных поля. */
-  processing: ProcessingStage
-  payment: PaymentStatus
 }
 
 /** Проверяет исходные данные и приводит их к типам, где «нет цены» нельзя спутать с нулём. */
 export function parseOrder(raw: RawOrder): Order {
   const items = raw.items.map(parseItem)
+  if (raw.currency !== 'RUB') throw new Error(`Неизвестная валюта «${raw.currency}»`)
+  if (raw.totalCount !== items.length || raw.processedCount !== items.filter(isMatched).length) {
+    throw new Error('Счётчики заявки не совпадают с её позициями')
+  }
   if (pricedTotal(items) !== raw.totalKopecks) {
     throw new Error('Итог заявки не равен сумме позиций')
+  }
+  // В тестовом файле нет поля этапа: он описывает заявку в подборе, а её ещё нельзя оплатить.
+  if (raw.paymentStatus !== 'unpaid') {
+    throw new Error(`Статус оплаты «${raw.paymentStatus}» невозможен, пока идёт подбор`)
   }
   return {
     number: raw.number,
     payer: raw.payer,
     items,
     invoice: raw.invoice,
-    // В тестовом файле нет поля этапа: он описывает заявку в процессе подбора.
     processing: 'matching',
-    payment: raw.paymentStatus === 'paid' ? 'paid' : 'unpaid',
+    payment: 'unpaid',
   }
 }
 
@@ -96,7 +107,8 @@ function parseItem(raw: RawItem): OrderItem {
   if (!supplierName || !supplierSku || !unitPriceKopecks || !lineTotalKopecks) {
     throw new Error(`Позиция ${raw.id}: подобрана, но нет товара поставщика или цены`)
   }
-  if (unitPriceKopecks * raw.quantity !== lineTotalKopecks) {
+  // Количество бывает дробным (2,3 м), поэтому произведение округляем до копейки.
+  if (Math.round(unitPriceKopecks * raw.quantity) !== lineTotalKopecks) {
     throw new Error(`Позиция ${raw.id}: сумма не равна цене, умноженной на количество`)
   }
   return {

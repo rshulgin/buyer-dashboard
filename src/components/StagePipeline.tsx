@@ -15,7 +15,9 @@ interface Props {
 }
 
 export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
-  const done = progress.flatMap(({ stages }) => stages).filter(({ state }) => state === 'done').length
+  const done = progress
+    .flatMap(({ stages }) => stages)
+    .filter(({ state }) => state === 'done').length
   const filledBefore = usePrevious(done)
 
   /** Сколько отрезков закрасится раньше этого. Уже закрашенные в очереди не участвуют. */
@@ -28,7 +30,9 @@ export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
     <div className={styles.progress} data-waiting={isWaitingForBuyer}>
       {progress.map(({ title, stages }, index) => (
         <div key={title} className={styles.group}>
-          <p id={`progress-${index}`} className={styles.groupTitle}>{title}</p>
+          <p id={`progress-${index}`} className={styles.groupTitle}>
+            {title}
+          </p>
           <ol className={styles.pipeline} aria-labelledby={`progress-${index}`}>
             {stages.map((stage, position) => (
               <li

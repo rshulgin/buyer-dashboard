@@ -14,7 +14,9 @@ describe('тестовые данные', () => {
   it('содержат 10 позиций: 9 подобраны, одна ожидает подбора', () => {
     expect(order.items).toHaveLength(10)
     expect(order.items.filter((item) => item.kind === 'matched')).toHaveLength(9)
-    expect(order.items.filter((item) => item.kind === 'searching').map((item) => item.id)).toEqual([10])
+    expect(order.items.filter((item) => item.kind === 'searching').map((item) => item.id)).toEqual([
+      10,
+    ])
   })
 
   it('дают итог 131 786 ₽, равный итогу в исходном файле', () => {
@@ -40,6 +42,34 @@ describe('parseOrder отклоняет некорректные данные', 
   })
   it('неизвестный статус позиции', () => {
     expect(() => parseOrder(withItem(0, { status: 'lost' }))).toThrow(/lost/)
+  })
+  it('неизвестный статус оплаты', () => {
+    expect(() => parseOrder({ ...raw, paymentStatus: 'refunded' })).toThrow(/refunded/)
+  })
+  it('оплату заявки, которая ещё в подборе', () => {
+    expect(() => parseOrder({ ...raw, paymentStatus: 'paid' })).toThrow(/paid/)
+  })
+  it('валюту, отличную от рубля', () => {
+    expect(() => parseOrder({ ...raw, currency: 'USD' })).toThrow(/USD/)
+  })
+  it.each([{ processedCount: 3 }, { totalCount: 99 }])(
+    'счётчики, которые не совпадают с позициями: %o',
+    (counts) => {
+      expect(() => parseOrder({ ...raw, ...counts })).toThrow(/Счётчики/)
+    },
+  )
+})
+
+describe('дробное количество', () => {
+  it('не считается ошибкой: 2,3 м по 980 ₽', () => {
+    const fractional = withItem(0, {
+      quantity: 2.3,
+      unit: 'м',
+      unitPriceKopecks: 98_000,
+      lineTotalKopecks: 225_400,
+    })
+    const totalKopecks = raw.totalKopecks - 1_630_400 + 225_400
+    expect(pricedTotal(parseOrder({ ...fractional, totalKopecks }).items)).toBe(totalKopecks)
   })
 })
 

@@ -1,4 +1,10 @@
-import { formatEta, formatMoney, formatPositions, formatProductName, formatQuantity } from '../domain/format'
+import {
+  formatEta,
+  formatMoney,
+  formatPositions,
+  formatProductName,
+  formatQuantity,
+} from '../domain/format'
 import { isMatched, type Order, type OrderItem, type UnmatchedItem } from '../domain/order'
 import type { OrderView } from '../domain/status'
 import styles from './ItemsTable.module.css'
@@ -22,23 +28,43 @@ export function ItemsTable({ order, total }: { order: Order; total: OrderView['t
       <table className={styles.table} role="table" aria-labelledby="items-title">
         <thead role="rowgroup">
           <tr role="row">
-            <th role="columnheader" scope="col">№</th>
-            <th role="columnheader" scope="col">Вы просили</th>
-            <th role="columnheader" scope="col">Предлагаем</th>
-            <th role="columnheader" scope="col" className={styles.numeric}>Количество</th>
-            <th role="columnheader" scope="col" className={styles.numeric}>Цена</th>
-            <th role="columnheader" scope="col" className={styles.numeric}>Сумма</th>
-            <th role="columnheader" scope="col">Отгрузка</th>
+            <th role="columnheader" scope="col">
+              №
+            </th>
+            <th role="columnheader" scope="col">
+              Вы просили
+            </th>
+            <th role="columnheader" scope="col">
+              Предлагаем
+            </th>
+            <th role="columnheader" scope="col" className={styles.numeric}>
+              Количество
+            </th>
+            <th role="columnheader" scope="col" className={styles.numeric}>
+              Цена
+            </th>
+            <th role="columnheader" scope="col" className={styles.numeric}>
+              Сумма
+            </th>
+            <th role="columnheader" scope="col">
+              Отгрузка
+            </th>
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {order.items.map((item) => <ItemRow key={item.id} item={item} />)}
+          {order.items.map((item) => (
+            <ItemRow key={item.id} item={item} />
+          ))}
         </tbody>
         {total && (
           <tfoot role="rowgroup">
             <tr role="row">
-              <th role="rowheader" scope="row" colSpan={5}>{total.caption}</th>
-              <td role="cell" className={styles.numeric}>{formatMoney(total.amount)}</td>
+              <th role="rowheader" scope="row" colSpan={5}>
+                {total.caption}
+              </th>
+              <td role="cell" className={styles.numeric}>
+                {formatMoney(total.amount)}
+              </td>
               <td role="cell" className={styles.filler} />
             </tr>
           </tfoot>
@@ -51,8 +77,12 @@ export function ItemsTable({ order, total }: { order: Order; total: OrderView['t
 function ItemRow({ item }: { item: OrderItem }) {
   return (
     <tr role="row" data-kind={item.kind}>
-      <td role="cell" className={styles.id}>{item.id}</td>
-      <td role="cell" className={styles.requested} data-label="Вы просили">{formatProductName(item.requestedName)}</td>
+      <td role="cell" className={styles.id}>
+        {item.id}
+      </td>
+      <td role="cell" className={styles.requested} data-label="Вы просили">
+        {formatProductName(item.requestedName)}
+      </td>
       {isMatched(item) ? (
         <>
           <td role="cell" className={styles.offer} data-label="Предлагаем">
@@ -60,8 +90,12 @@ function ItemRow({ item }: { item: OrderItem }) {
             <span className={styles.sku}>Артикул {item.supplierSku}</span>
           </td>
           <Quantity item={item} />
-          <td role="cell" className={styles.price} data-label="Цена">{formatMoney(item.unitPrice)}</td>
-          <td role="cell" className={styles.sum} data-label="Сумма">{formatMoney(item.lineTotal)}</td>
+          <td role="cell" className={styles.price} data-label="Цена">
+            {formatMoney(item.unitPrice)}
+          </td>
+          <td role="cell" className={styles.sum} data-label="Сумма">
+            {formatMoney(item.lineTotal)}
+          </td>
           <td role="cell" className={styles.eta} data-label="Отгрузка">
             {item.eta ? formatEta(item.eta) : 'Срок уточняем'}
           </td>
@@ -72,7 +106,9 @@ function ItemRow({ item }: { item: OrderItem }) {
             <span className={styles.offerName}>{UNMATCHED_TEXT[item.kind].offer}</span>
           </td>
           <Quantity item={item} />
-          <td role="cell" className={styles.missing} colSpan={3}>{UNMATCHED_TEXT[item.kind].note}</td>
+          <td role="cell" className={styles.missing} colSpan={3}>
+            {UNMATCHED_TEXT[item.kind].note}
+          </td>
         </>
       )}
     </tr>

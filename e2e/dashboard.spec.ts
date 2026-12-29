@@ -6,7 +6,9 @@ import { SCENARIOS } from '../src/domain/scenarios'
 test('основное состояние: 9 из 10 позиций и предварительный итог', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заявка № 853933')
-  await expect(page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' }),
+  ).toBeVisible()
   await expect(page.getByTestId('total')).toHaveText('131 786 ₽')
 
   const pending = page.getByRole('row', { name: /Тройник DN160\/110/ })
@@ -33,10 +35,33 @@ test('покупатель оформляет заказ без ненайден
   await expect(page).toHaveURL(/state=confirmed/)
   const headline = page.getByRole('heading', { name: 'Заказ подтверждён, ждём оплату' })
   await expect(headline).toBeFocused()
-  await expect(page.getByRole('status')).toContainText('оформили заказ')
+  await expect(page.getByRole('status')).toContainText('Оформили заказ')
 
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Не нашли 1 товар из 10' })).toBeVisible()
+  await expect(page.getByRole('status')).toBeEmpty()
+})
+
+test('сообщение о решении не появляется у более ранней записи с тем же состоянием', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'Товар не найден' }).click()
+  await page.getByRole('button', { name: 'Искать дальше' }).click()
+  await expect(page.getByRole('status')).toHaveText('Ищем позицию 10 дальше.')
+  await page.goBack()
+  await page.goBack()
+  await expect(page).not.toHaveURL(/state=/)
+  await expect(page.getByRole('status')).toBeEmpty()
+})
+
+test('повторный выбор того же состояния не добавляет записей в историю', async ({ page }) => {
+  await page.goto('./')
+  const historyLength = () => page.evaluate(() => window.history.length)
+  const before = await historyLength()
+  await page.getByRole('link', { name: 'Идёт подбор' }).click()
+  await page.getByRole('link', { name: 'Идёт подбор' }).click()
+  expect(await historyLength()).toBe(before)
 })
 
 test('покупатель подтверждает оплату в окне', async ({ page }) => {
@@ -57,7 +82,9 @@ test('покупатель подтверждает оплату в окне', a
   await payButton.click()
   await dialog.getByRole('button', { name: 'Подтвердить оплату' }).click()
   await expect(page).toHaveURL(/state=paid/)
-  await expect(page.getByRole('heading', { name: 'Заказ оплачен, готовим к отгрузке' })).toBeFocused()
+  await expect(
+    page.getByRole('heading', { name: 'Заказ оплачен, готовим к отгрузке' }),
+  ).toBeFocused()
   await expect(page.getByRole('list', { name: 'Оплата' })).toContainText('Готово')
   await expect(page.getByText(/Отгрузка всех товаров ожидается до \d+\s[а-я]+\./)).toBeVisible()
 })
@@ -65,12 +92,16 @@ test('покупатель подтверждает оплату в окне', a
 test('покупатель просит искать дальше', async ({ page }) => {
   await page.goto('./?state=decision')
   await page.getByRole('button', { name: 'Искать дальше' }).click()
-  await expect(page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' }),
+  ).toBeVisible()
 })
 
 test('идущий этап анимирован, но не при отключённых в системе анимациях', async ({ page }) => {
   const animation = () =>
-    page.locator('[aria-current="step"] [data-pipe]').evaluate((pipe) => getComputedStyle(pipe).animationName)
+    page
+      .locator('[aria-current="step"] [data-pipe]')
+      .evaluate((pipe) => getComputedStyle(pipe).animationName)
   await page.goto('./')
   expect(await animation()).not.toBe('none')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -78,7 +109,9 @@ test('идущий этап анимирован, но не при отключ�
 })
 
 for (const start of ['matching', 'decision']) {
-  test(`из состояния ${start} отрезки шкалы заполняются по очереди, оплата включается последней`, async ({ page }) => {
+  test(`из состояния ${start} отрезки шкалы заполняются по очереди, оплата последней`, async ({
+    page,
+  }) => {
     await page.goto(`./?state=${start}`)
     const frames = await page.evaluate(async () => {
       const pipes = [...document.querySelectorAll('[data-pipe]')]
@@ -87,7 +120,9 @@ for (const start of ['matching', 'decision']) {
         fills: pipes.map((pipe) => new DOMMatrix(getComputedStyle(pipe, '::before').transform).a),
         paymentIsOn: getComputedStyle(pipes[4]!).backgroundImage !== 'none',
       })
-      const accept = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Оформить'))
+      const accept = [...document.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Оформить'),
+      )
       accept?.click()
       const result: ReturnType<typeof read>[] = []
       const until = performance.now() + 2500
@@ -116,7 +151,9 @@ test('до подбора нет ни суммы, ни счёта', async ({ pag
 
 for (const { id, label } of SCENARIOS) {
   for (const width of [360, 768, 1440]) {
-    test(`«${label}», ${width}px: доступность и отсутствие горизонтальной прокрутки`, async ({ page }) => {
+    test(`«${label}», ${width}px: доступность и отсутствие горизонтальной прокрутки`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`./?state=${id}`)
       await expect(page.getByRole('table')).toBeVisible()
