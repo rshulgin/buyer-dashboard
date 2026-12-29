@@ -82,6 +82,15 @@ describe('решения покупателя', () => {
     for (const value of [name, inn, kpp, address, email]) expect(text).toContain(value)
   })
 
+  it('счёт можно скачать и из окна оплаты', () => {
+    open('?state=confirmed')
+    click('Оплатить счёт')
+    const inDialog = within(screen.getByRole('dialog')).getByRole('link', { name: 'Скачать в PDF' })
+    const onPage = screen.getByRole('link', { name: 'Скачать счёт, PDF' })
+    expect(inDialog.getAttribute('href')).toBe(onPage.getAttribute('href'))
+    expect(inDialog.getAttribute('download')).toBe('invoice-DEMO-853933.pdf')
+  })
+
   it('окно оплаты открывает нажатие, но не автоповтор зажатой клавиши', () => {
     open('?state=confirmed')
     const pay = screen.getByRole('button', { name: 'Оплатить счёт' })

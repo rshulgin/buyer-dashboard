@@ -32,7 +32,7 @@ export type BuyerAction =
   | {
       kind: 'pay'
       label: string
-      invoiceNumber: string
+      invoice: Order['invoice']
       amount: number
       payer: Order['payer']
     }
@@ -201,7 +201,7 @@ function describeProgress(
             action: {
               kind: 'pay',
               label: `Оплатите счёт на ${formatMoney(amount)}`,
-              invoiceNumber: order.invoice.number,
+              invoice: order.invoice,
               amount,
               payer: order.payer,
             },

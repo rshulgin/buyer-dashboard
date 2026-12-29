@@ -1,5 +1,6 @@
 import { formatEta, formatMoney, formatPositions } from '../domain/format'
 import type { OrderView } from '../domain/status'
+import { InvoiceLink } from './InvoiceLink'
 import styles from './Summary.module.css'
 
 export function Summary({ view }: { view: OrderView }) {
@@ -28,13 +29,9 @@ export function Summary({ view }: { view: OrderView }) {
         <p className={styles.note}>{payment.note}</p>
         {invoice && (
           <>
-            <a
-              className={styles.download}
-              href={`${import.meta.env.BASE_URL}materials/${invoice.filename}`}
-              download={`invoice-${invoice.number}.pdf`}
-            >
+            <InvoiceLink invoice={invoice} className={styles.download}>
               Скачать счёт, PDF
-            </a>
+            </InvoiceLink>
             <p className={styles.note}>{invoice.note}</p>
           </>
         )}

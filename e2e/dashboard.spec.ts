@@ -114,6 +114,29 @@ test('двойное нажатие на «Оплатить счёт» не по
   await expect(page).toHaveURL(/state=confirmed/)
 })
 
+for (const width of [360, 1280]) {
+  test(`в окне оплаты кнопка скачивания стоит напротив номера счёта, ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('./?state=confirmed')
+    await page.getByRole('button', { name: 'Оплатить счёт' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Оплата счёта № DEMO-853933' })
+    const link = dialog.getByRole('link', { name: 'Скачать в PDF' })
+
+    const number = (await dialog.getByText('№ DEMO-853933').boundingBox())!
+    const button = (await link.boundingBox())!
+    expect(button.x).toBeGreaterThanOrEqual(number.x + number.width)
+    const center = (box: typeof number) => box.y + box.height / 2
+    expect(Math.abs(center(button) - center(number))).toBeLessThan(2)
+
+    const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+    expect(download.suggestedFilename()).toBe('invoice-DEMO-853933.pdf')
+    await expect(dialog).toBeVisible()
+    await expect(page).toHaveURL(/state=confirmed/)
+  })
+}
+
 test('на низком экране окно оплаты открывается с начала', async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 })
   await page.goto('./?state=confirmed')

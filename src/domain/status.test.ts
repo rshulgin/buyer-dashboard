@@ -58,7 +58,7 @@ describe('что требуется от покупателя', () => {
   it('после подтверждения заказа нужна оплата, а после оплаты ничего', () => {
     expect(view('confirmed').action).toMatchObject({
       kind: 'pay',
-      invoiceNumber: 'DEMO-853933',
+      invoice: { number: 'DEMO-853933' },
       amount: INVOICE_TOTAL_KOPECKS,
     })
     expect(view('confirmed').payment.note).toBe('Состав и сумма в счёте окончательные.')
