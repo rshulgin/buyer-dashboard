@@ -10,13 +10,15 @@ permissions:
   contents: read
 
 # Своя очередь у каждой ветки: проверки PR не задерживают публикацию.
+# Новый коммит в PR отменяет проверки предыдущего, а начатая публикация всегда доходит до конца.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,19 +39,26 @@ jobs:
   e2e:
     name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Без image задание идёт прямо на машине GitHub.
+    container:
+      image: ${{ matrix.image }}
+      options: --user 1001
     strategy:
       # Падение в одном браузере не скрывает результат в остальных.
       fail-fast: false
       matrix:
         include:
-          # Google Chrome уже установлен в образе ubuntu-latest.
+          # Google Chrome уже установлен на машине GitHub, а в образе Playwright его нет.
           - project: chrome
+          # Firefox и WebKit уже в образе: их установка в CI могла зависнуть.
+          # Версия образа должна совпадать с версией @playwright/test в package-lock.json.
           - project: firefox
-            engine: firefox
+            image: &playwright mcr.microsoft.com/playwright:v1.66.1-noble
           - project: safari
-            engine: webkit
+            image: *playwright
           - project: iphone
-            engine: webkit
+            image: *playwright
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,8 +66,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - if: matrix.engine
-        run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: npm run build
       - run: npm run test:e2e -- --project=${{ matrix.project }}
 
@@ -67,6 +74,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: [build, e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
