@@ -60,7 +60,13 @@ export function PayButton({ invoice, amount, payer, onPaid }: Props) {
         </h2>
         <div className={styles.invoice}>
           <p id="pay-number" className={styles.number}>№ {invoice.number}</p>
-          <InvoiceLink invoice={invoice} className={styles.download}>Скачать в PDF</InvoiceLink>
+          <InvoiceLink
+            invoice={invoice}
+            className={styles.download}
+            label={`Скачать в PDF счёт № ${invoice.number}`}
+          >
+            Скачать в PDF
+          </InvoiceLink>
         </div>
         <p className={styles.amount}>{formatMoney(amount)}</p>
         <h3 className={styles.payerTitle}>Плательщик</h3>

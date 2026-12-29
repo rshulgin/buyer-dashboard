@@ -48,9 +48,12 @@
   text-decoration: none;
 }
 
-.download:hover {
-  color: #fff;
-  background: var(--ink);
+/* На сенсорном экране :hover держится после касания, и кнопка казалась бы нажатой. */
+@media (hover: hover) {
+  .download:hover {
+    color: #fff;
+    background: var(--ink);
+  }
 }
 
 .amount {

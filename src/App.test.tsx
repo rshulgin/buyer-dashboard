@@ -85,7 +85,10 @@ describe('решения покупателя', () => {
   it('счёт можно скачать и из окна оплаты', () => {
     open('?state=confirmed')
     click('Оплатить счёт')
-    const inDialog = within(screen.getByRole('dialog')).getByRole('link', { name: 'Скачать в PDF' })
+    const inDialog = within(screen.getByRole('dialog')).getByRole('link', {
+      name: 'Скачать в PDF счёт № DEMO-853933',
+    })
+    expect(inDialog.textContent).toBe('Скачать в PDF')
     const onPage = screen.getByRole('link', { name: 'Скачать счёт, PDF' })
     expect(inDialog.getAttribute('href')).toBe(onPage.getAttribute('href'))
     expect(inDialog.getAttribute('download')).toBe('invoice-DEMO-853933.pdf')
