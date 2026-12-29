@@ -1,0 +1,67 @@
+import { readFile } from 'node:fs/promises'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import { SCENARIOS } from '../src/domain/scenarios'
+
+test('основное состояние: 9 из 10 позиций и предварительный итог', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заявка № 853933')
+  await expect(page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' })).toBeVisible()
+  await expect(page.getByTestId('total')).toHaveText('131 786 ₽')
+
+  const pending = page.getByRole('row', { name: /Тройник DN160\/110/ })
+  await expect(pending).toContainText('Пока не подобран')
+  await expect(pending).not.toContainText('₽')
+})
+
+test('PDF-счёт скачивается и совпадает с исходным файлом', async ({ page }) => {
+  await page.goto('./')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Скачать счёт' }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe('invoice-DEMO-853933.pdf')
+  const saved = await readFile(await download.path())
+  expect(saved.equals(await readFile('public/materials/invoice-demo.pdf'))).toBe(true)
+})
+
+test('покупатель оформляет заказ без ненайденной позиции', async ({ page }) => {
+  await page.goto('./?state=decision')
+  await page.getByRole('button', { name: 'Оформить без позиции 10' }).click()
+  await expect(page).toHaveURL(/state=confirmed/)
+  const headline = page.getByRole('heading', { name: 'Заказ подтверждён, ждём оплату' })
+  await expect(headline).toBeFocused()
+  await expect(page.getByRole('status')).toContainText('оформили заказ')
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Не нашли 1 товар из 10' })).toBeVisible()
+})
+
+test('покупатель просит искать дальше', async ({ page }) => {
+  await page.goto('./?state=decision')
+  await page.getByRole('button', { name: 'Искать дальше' }).click()
+  await expect(page.getByRole('heading', { name: 'Подбираем товары: готово 9 из 10' })).toBeVisible()
+})
+
+test('до подбора нет ни суммы, ни счёта', async ({ page }) => {
+  await page.goto('./?state=received')
+  await expect(page.getByRole('heading', { name: /Заявка получена/ })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('₽')
+  await expect(page.getByRole('link', { name: 'Скачать счёт' })).toHaveCount(0)
+})
+
+for (const { id, label } of SCENARIOS) {
+  for (const width of [360, 768, 1440]) {
+    test(`«${label}», ${width}px: доступность и отсутствие горизонтальной прокрутки`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(`./?state=${id}`)
+      await expect(page.getByRole('table')).toBeVisible()
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBe(0)
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
+    })
+  }
+}

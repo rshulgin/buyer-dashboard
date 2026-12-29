@@ -1,0 +1,94 @@
+.panel {
+  padding: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(2rem, 4vw, 3rem);
+}
+
+.notice:not(:empty) {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--paid);
+  background: var(--surface);
+}
+
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  align-items: start;
+  gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.headline {
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.explanation {
+  max-width: 60ch;
+  margin-top: 0.875rem;
+  font-size: 1.0625rem;
+  overflow-wrap: break-word;
+}
+
+.etas {
+  margin-top: 0.75rem;
+}
+
+.calm,
+.required {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+}
+
+.calm {
+  color: var(--muted);
+}
+
+.required {
+  border: 2px solid var(--pipe);
+  background: var(--pipe-soft);
+}
+
+.required .actionLabel {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.buttons {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.primary,
+.secondary {
+  min-height: 2.875rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--pipe);
+  font: 600 1rem/1.25 var(--font-body);
+  cursor: pointer;
+}
+
+.primary {
+  color: #fff;
+  background: var(--pipe);
+}
+
+.primary:hover {
+  background: #8c3d13;
+}
+
+.secondary {
+  color: var(--pipe);
+  background: transparent;
+}
+
+.secondary:hover {
+  background: var(--surface);
+}
+
+@media (max-width: 48rem) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

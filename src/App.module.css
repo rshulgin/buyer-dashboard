@@ -1,0 +1,30 @@
+.page {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.5rem) 2rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.title {
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.payer,
+.footer {
+  color: var(--muted);
+}
+
+.footer {
+  margin-top: 2.5rem;
+  font-size: 0.875rem;
+}

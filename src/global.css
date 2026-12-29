@@ -1,0 +1,67 @@
+:root {
+  /* Акцент: рыже-коричневый цвет труб для наружной канализации. */
+  --pipe: #a84b1a;
+  --pipe-soft: #fbeee5;
+  --ink: #16232e;
+  --muted: #52606b;
+  --line: #c9d1d6;
+  --ground: #edf0f1;
+  --surface: #fff;
+  --paid: #1a6446;
+
+  --font-body: 'Golos Text Variable', sans-serif;
+  /* Только для заголовков: в Sofia Sans Condensed нет знака ₽. */
+  --font-display: 'Sofia Sans Condensed Variable', sans-serif;
+
+  color: var(--ink);
+  background: var(--ground);
+  font: 400 1rem/1.5 var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pipe);
+  outline-offset: 3px;
+}
+
+h2:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,131 @@
+import { formatMoney, formatPositions } from './format'
+import { isMatched, pricedTotal, type Order, type ProcessingStage } from './order'
+
+export type StageState = 'done' | 'current' | 'upcoming'
+
+export interface OrderView {
+  headline: string
+  explanation: string
+  /** Что нужно сделать покупателю прямо сейчас. */
+  action: { kind: 'none' | 'decide' | 'pay'; label: string }
+  stages: { title: string; hint: string; state: StageState }[]
+  payment: { label: string; note: string; tone: 'idle' | 'due' | 'paid' }
+  /** null, пока не оценена ни одна позиция. */
+  total: { amount: number; caption: string; note: string; isFinal: boolean } | null
+}
+
+const STAGES: { id: ProcessingStage; title: string; hint: string }[] = [
+  { id: 'received', title: 'Заявка получена', hint: 'Список товаров у нас' },
+  { id: 'matching', title: 'Подбор товаров', hint: 'Ищем товары и цены у поставщиков' },
+  { id: 'decision', title: 'Согласование', hint: 'Вы проверяете состав и цены' },
+  { id: 'confirmed', title: 'Заказ подтверждён', hint: 'Состав и сумма зафиксированы' },
+]
+
+/** Переводит состояние заявки на язык покупателя. Все тексты о статусе собраны здесь. */
+export function describeOrder(order: Order): OrderView {
+  return {
+    ...describeProgress(order),
+    stages: describeStages(order.processing),
+    payment: describePayment(order),
+    total: describeTotal(order),
+  }
+}
+
+function describeStages(processing: ProcessingStage): OrderView['stages'] {
+  const current = STAGES.findIndex(({ id }) => id === processing)
+  return STAGES.map(({ id, title, hint }, index) => ({
+    title,
+    hint,
+    // Последний этап — результат, а не работа: когда он наступил, он уже пройден.
+    state: index < current || (index === current && id === 'confirmed')
+      ? 'done'
+      : index === current ? 'current' : 'upcoming',
+  }))
+}
+
+function describeProgress(order: Order): Pick<OrderView, 'headline' | 'explanation' | 'action'> {
+  const all = order.items.length
+  const matched = order.items.filter(isMatched).length
+  const nothing = (label: string) => ({ kind: 'none', label }) as const
+
+  switch (order.processing) {
+    case 'received':
+      return {
+        headline: 'Заявка получена, скоро начнём подбор',
+        explanation: `В заявке ${formatPositions(all)}. Подберём товары у поставщиков, и здесь появятся цены и сроки отгрузки.`,
+        action: nothing('От вас пока ничего не требуется'),
+      }
+    case 'matching':
+      return {
+        headline: `Подбираем товары: готово ${matched} из\u00A0${all}`,
+        explanation: `Осталось подобрать: ${unmatchedNames(order)}. Когда закончим, попросим вас проверить состав и цены.`,
+        action: nothing('От вас пока ничего не требуется'),
+      }
+    case 'decision':
+      return {
+        headline: `Не нашли ${all - matched} товар из\u00A0${all}`,
+        explanation: `У поставщиков нет позиции ${unmatchedIds(order)}: ${unmatchedNames(order)}. Можно оформить заказ без неё или поискать ещё.`,
+        action: { kind: 'decide', label: `Что делаем с позицией ${unmatchedIds(order)}?` },
+      }
+    case 'confirmed':
+      return order.payment === 'paid'
+        ? {
+            headline: 'Заказ оплачен, готовим к отгрузке',
+            explanation: 'Срок отгрузки считается от дня оплаты и указан у каждой позиции.',
+            action: nothing('От вас больше ничего не требуется'),
+          }
+        : {
+            headline: 'Заказ подтверждён, ждём оплату',
+            explanation: 'Состав и сумма больше не изменятся. Срок отгрузки считается от дня оплаты.',
+            action: {
+              kind: 'pay',
+              label: `Оплатите счёт на ${formatMoney(pricedTotal(order.items))}`,
+            },
+          }
+  }
+}
+
+function describePayment(order: Order): OrderView['payment'] {
+  if (order.payment === 'paid') {
+    return { label: 'Оплачено', note: 'Оплата получена полностью.', tone: 'paid' }
+  }
+  if (order.processing === 'confirmed') {
+    return { label: 'Ждём оплату', note: 'Счёт окончательный, его можно оплачивать.', tone: 'due' }
+  }
+  if (!order.invoice) {
+    return { label: 'Счёта пока нет', note: 'Подготовим его, когда подберём товары.', tone: 'idle' }
+  }
+  return {
+    label: 'Не оплачено',
+    note: 'Платить пока не нужно: состав заказа ещё не подтверждён.',
+    tone: 'idle',
+  }
+}
+
+function describeTotal(order: Order): OrderView['total'] {
+  const matched = order.items.filter(isMatched).length
+  if (matched === 0) return null
+
+  const isFinal = order.processing === 'confirmed'
+  const unmatched = unmatchedIds(order)
+  const note = isFinal
+    ? `Позиция ${unmatched} в заказ не вошла.`
+    : order.processing === 'decision'
+      ? `Позиция ${unmatched} не входит в сумму. Без неё итог останется таким.`
+      : `Позиция ${unmatched} не входит в сумму. Если подберём товар, итог изменится.`
+
+  return {
+    amount: pricedTotal(order.items),
+    caption: isFinal
+      ? `Итог за ${formatPositions(matched)}`
+      : `Предварительный итог за ${matched} из\u00A0${order.items.length} позиций`,
+    note: unmatched ? note : '',
+    isFinal,
+  }
+}
+
+export const unmatchedIds = (order: Order): string =>
+  order.items.filter((item) => !isMatched(item)).map((item) => item.id).join(', ')
+
+const unmatchedNames = (order: Order): string =>
+  order.items.filter((item) => !isMatched(item)).map((item) => item.requestedName).join('; ')

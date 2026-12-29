@@ -1,0 +1,182 @@
+.section {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+.heading {
+  margin-bottom: 1rem;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 0.875rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.id {
+  color: var(--muted);
+}
+
+.requested,
+.offer {
+  width: 25%;
+  overflow-wrap: break-word;
+}
+
+.offerName {
+  display: block;
+  font-weight: 600;
+}
+
+.sku {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.table .numeric,
+.table tbody .quantity,
+.table tbody .price,
+.table tbody .sum {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sum {
+  font-weight: 600;
+}
+
+.eta {
+  min-width: 9.5rem;
+  font-size: 0.9375rem;
+}
+
+.missing {
+  color: var(--muted);
+}
+
+/* Выделяем неподобранную позицию среди подобранных; если не подобрано ничего, выделять нечего. */
+tbody:has([data-kind='matched']) tr[data-kind='searching'] .offerName,
+tr[data-kind='unavailable'] .offerName {
+  color: var(--pipe);
+}
+
+tr[data-kind='unavailable'] {
+  background: var(--pipe-soft);
+}
+
+tr[data-kind='excluded'] .requested,
+tr[data-kind='excluded'] .offerName {
+  color: var(--muted);
+}
+
+.table tfoot th,
+.table tfoot td {
+  border-top: 2px solid var(--ink);
+  border-bottom: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Телефон и узкий планшет: каждая строка становится карточкой. */
+@media (max-width: 62rem) {
+  .table,
+  .table tbody,
+  .table tfoot {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: 1.75rem repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      'id requested requested requested'
+      '.  offer     offer     offer'
+      '.  quantity  price     sum'
+      '.  eta       eta       eta';
+    gap: 0.75rem 0.5rem;
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table tbody tr:not([data-kind='matched']) {
+    grid-template-areas:
+      'id requested requested requested'
+      '.  offer     offer     offer'
+      '.  quantity  missing   missing';
+  }
+
+  .table tbody td {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody .quantity,
+  .table tbody .price,
+  .table tbody .sum {
+    text-align: left;
+  }
+
+  .table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .id { grid-area: id; }
+  .requested { grid-area: requested; }
+  .offer { grid-area: offer; }
+  .quantity { grid-area: quantity; }
+  .price { grid-area: price; }
+  .sum { grid-area: sum; }
+  .eta { grid-area: eta; }
+  .missing { grid-area: missing; }
+
+  .table tfoot tr {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    border-top: 2px solid var(--ink);
+  }
+
+  .table tfoot th,
+  .table tfoot td {
+    padding: 0;
+    border: 0;
+  }
+
+  .filler {
+    display: none;
+  }
+}
