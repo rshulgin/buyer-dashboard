@@ -56,7 +56,12 @@ describe('что требуется от покупателя', () => {
     expect(view('decision').action.kind).toBe('decide')
   })
   it('после подтверждения заказа нужна оплата, а после оплаты ничего', () => {
-    expect(view('confirmed').action.kind).toBe('pay')
+    expect(view('confirmed').action).toMatchObject({
+      kind: 'pay',
+      invoiceNumber: 'DEMO-853933',
+      amount: INVOICE_TOTAL_KOPECKS,
+    })
+    expect(view('confirmed').payment.note).toBe('Состав и сумма в счёте окончательные.')
     expect(view('paid').action.kind).toBe('none')
   })
 })
@@ -142,8 +147,8 @@ describe('тексты для разного числа неподобранны
       headline: plain(headline),
       explanation,
       label: action.label,
-      accept: action.accept,
-      keepSearching: action.keepSearching,
+      accept: 'accept' in action ? action.accept : undefined,
+      keepSearching: 'keepSearching' in action ? action.keepSearching : undefined,
       total: total?.note,
       accepted: notices.accepted,
     }
@@ -201,7 +206,7 @@ describe('тексты для разного числа неподобранны
 
   it('не подобрана ни одна: оформлять нечего', () => {
     expect(texts(10, 'matching').accept).toBeUndefined()
-    expect(describeOrder(orderWithUnmatched(10, 'matching')).action.note).toBeUndefined()
+    expect(describeOrder(orderWithUnmatched(10, 'matching')).action.kind).toBe('none')
     expect(texts(10, 'decision').accept).toBeUndefined()
     expect(texts(10, 'decision').explanation).toMatch(/Можем поискать ещё\.$/)
   })

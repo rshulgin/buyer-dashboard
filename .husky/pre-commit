@@ -1,2 +1,9 @@
+# Проверки читают файлы с диска, поэтому на диске должно быть ровно то, что попадёт в коммит.
+if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard -- src e2e)" ]; then
+  echo 'Есть изменения, не добавленные в коммит. Добавьте их через git add или уберите.' >&2
+  exit 1
+fi
+
 npm run lint
+npm run typecheck
 npm run test:coverage

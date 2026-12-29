@@ -23,19 +23,18 @@ export interface Stage {
   state: StageState
 }
 
+/** Что нужно сделать покупателю прямо сейчас. accept и keepSearching — надписи на кнопках. */
+export type BuyerAction =
+  | { kind: 'none'; label: string }
+  /** Делать ничего не нужно, но можно оформить заказ, не дожидаясь подбора. */
+  | { kind: 'optional'; label: string; note: string; accept: string }
+  | { kind: 'decide'; label: string; accept?: string; keepSearching?: string }
+  | { kind: 'pay'; label: string; invoiceNumber: string; amount: number }
+
 export interface OrderView {
   headline: string
   explanation: string
-  /** Что нужно сделать покупателю прямо сейчас. */
-  action: {
-    /** optional: делать ничего не нужно, но можно оформить заказ, не дожидаясь подбора. */
-    kind: 'none' | 'optional' | 'decide' | 'pay'
-    label: string
-    note?: string
-    /** Надписи на кнопках. Если надписи нет, нет и кнопки. */
-    accept?: string
-    keepSearching?: string
-  }
+  action: BuyerAction
   /** Сообщения, которые подтверждают действие покупателя. */
   notices: { accepted: string; searching: string; paid: string }
   /** Две отдельные шкалы: обработка заявки и оплата. */
@@ -128,6 +127,7 @@ function describeProgress(
   const matched = all - count
   const nothing = (label: string) => ({ kind: 'none', label }) as const
   const accept = describeAccept(order)
+  const amount = pricedTotal(order.items)
 
   switch (order.processing) {
     case 'received':
@@ -194,7 +194,9 @@ function describeProgress(
               'Состав и сумма больше не изменятся. Срок отгрузки считается от дня оплаты.',
             action: {
               kind: 'pay',
-              label: `Оплатите счёт на ${formatMoney(pricedTotal(order.items))}`,
+              label: `Оплатите счёт на ${formatMoney(amount)}`,
+              invoiceNumber: order.invoice.number,
+              amount,
             },
           }
   }
@@ -212,7 +214,7 @@ function describePayment(order: Order): OrderView['payment'] {
     return { label: 'Оплачено', note: 'Оплата получена полностью.', tone: 'paid' }
   }
   if (order.processing === 'confirmed') {
-    return { label: 'Ждём оплату', note: 'Счёт окончательный, его можно оплачивать.', tone: 'due' }
+    return { label: 'Ждём оплату', note: 'Состав и сумма в счёте окончательные.', tone: 'due' }
   }
   return {
     label: 'Счёт ещё не выставлен',

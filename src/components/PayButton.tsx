@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type KeyboardEvent } from 'react'
 import { formatMoney } from '../domain/format'
 import buttons from './buttons.module.css'
 import styles from './PayButton.module.css'
@@ -18,6 +18,11 @@ export function PayButton({ invoiceNumber, amount, onPaid }: Props) {
     onPaid()
   }
 
+  // Окно открывается с фокусом на этой кнопке, и зажатый Enter сразу бы её нажал.
+  const ignoreHeldKey = (event: KeyboardEvent) => {
+    if (event.repeat) event.preventDefault()
+  }
+
   return (
     <>
       <button
@@ -28,14 +33,18 @@ export function PayButton({ invoiceNumber, amount, onPaid }: Props) {
         Оплатить счёт
       </button>
 
-      {/* <dialog> сам удерживает фокус, закрывается по Esc и возвращает фокус на кнопку. */}
       <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="pay-title">
         <h2 id="pay-title" className={styles.title}>
           Оплата счёта № {invoiceNumber}
         </h2>
         <p className={styles.amount}>{formatMoney(amount)}</p>
         <p>Это тестовая оплата, деньги не спишутся.</p>
-        <button type="button" className={buttons.primary} onClick={confirm}>
+        <button
+          type="button"
+          className={buttons.primary}
+          onClick={confirm}
+          onKeyDown={ignoreHeldKey}
+        >
           Подтвердить оплату
         </button>
         <button

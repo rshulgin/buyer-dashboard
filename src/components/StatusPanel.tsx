@@ -39,8 +39,8 @@ export function StatusPanel({
 
         <div className={isRequired ? styles.required : styles.calm}>
           <p className={styles.actionLabel}>{action.label}</p>
-          {action.note && <p className={styles.actionNote}>{action.note}</p>}
-          {(action.accept || action.keepSearching) && (
+          {action.kind === 'optional' && <p className={styles.actionNote}>{action.note}</p>}
+          {(action.kind === 'optional' || action.kind === 'decide') && (
             <div className={styles.buttons}>
               {action.accept && (
                 <button
@@ -51,18 +51,18 @@ export function StatusPanel({
                   {action.accept}
                 </button>
               )}
-              {action.keepSearching && (
+              {action.kind === 'decide' && action.keepSearching && (
                 <button type="button" className={buttons.secondary} onClick={onKeepSearching}>
                   {action.keepSearching}
                 </button>
               )}
             </div>
           )}
-          {action.kind === 'pay' && view.invoice && view.total && (
+          {action.kind === 'pay' && (
             <div className={styles.buttons}>
               <PayButton
-                invoiceNumber={view.invoice.number}
-                amount={view.total.amount}
+                invoiceNumber={action.invoiceNumber}
+                amount={action.amount}
                 onPaid={onPaid}
               />
             </div>

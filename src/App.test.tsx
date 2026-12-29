@@ -13,7 +13,11 @@ const notice = () => screen.getByRole('status').textContent
 const row = (name: RegExp) => screen.getByRole('row', { name })
 
 beforeEach(() => window.history.replaceState(null, '', '/'))
-afterEach(cleanup)
+afterEach(() => {
+  // Сообщение о последнем действии живёт в модуле, переход по истории его сбрасывает.
+  fireEvent(window, new PopStateEvent('popstate'))
+  cleanup()
+})
 
 describe('строка неподобранной позиции зависит от этапа заявки', () => {
   it.each([
@@ -50,6 +54,7 @@ describe('решения покупателя', () => {
     click('Оплатить счёт')
     click('Подтвердить оплату')
     expect(window.location.search).toBe('?state=paid')
+    expect(notice()).toBe('Оплата подтверждена.')
     expect(headline().textContent).toBe('Заказ оплачен, готовим к отгрузке')
     expect(document.title).toContain('Заказ оплачен')
   })
@@ -68,10 +73,13 @@ describe('решения покупателя', () => {
     await waitFor(() => expect(notice()).toBe(''))
   })
 
-  it('чужие данные в history.state не ломают страницу', () => {
-    window.history.replaceState({ notice: { foreign: true } }, '', '/')
-    render(<App />)
-    expect(notice()).toBe('')
+  it('зажатый Enter не подтверждает оплату, отдельное нажатие подтверждает', () => {
+    open('?state=confirmed')
+    click('Оплатить счёт')
+    const confirm = screen.getByRole('button', { name: 'Подтвердить оплату' })
+    // false означает, что действие браузера отменено и клика не будет.
+    expect(fireEvent.keyDown(confirm, { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(confirm, { key: 'Enter' })).toBe(true)
   })
 })
 
@@ -86,10 +94,8 @@ describe('демо-панель', () => {
   it('Ctrl+клик оставляет браузеру', () => {
     open('')
     const link = screen.getByRole('link', { name: /Оплачено/ })
-    link.addEventListener('click', (event) => {
-      expect(event.defaultPrevented).toBe(false)
-    })
-    fireEvent.click(link, { ctrlKey: true })
+    // true означает, что страница не отменила обычное действие ссылки.
+    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true)
     expect(headline().textContent).toContain('Подбираем товары')
   })
 })

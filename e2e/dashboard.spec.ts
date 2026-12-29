@@ -72,6 +72,19 @@ test('сообщение не возвращается после перезаг
   await expect(page.getByRole('status')).toBeEmpty()
 })
 
+test('зажатый Enter открывает окно оплаты, но не подтверждает её', async ({ page }) => {
+  await page.goto('./?state=confirmed')
+  await page.getByRole('button', { name: 'Оплатить счёт' }).focus()
+  // Повторный down без up браузер получает как автоповтор зажатой клавиши.
+  for (let i = 0; i < 4; i += 1) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page).toHaveURL(/state=confirmed/)
+
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/state=paid/)
+})
+
 test('повторный выбор того же состояния не добавляет записей в историю', async ({ page }) => {
   await page.goto('./')
   const historyLength = () => page.evaluate(() => window.history.length)
