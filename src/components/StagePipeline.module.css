@@ -218,8 +218,12 @@
     transform: rotate(225deg);
   }
 
+  .progress[data-expanded='false'] .groupTitle {
+    margin-bottom: 0.25rem;
+  }
+
   /* Свёрнутая шкала — одна полоса. Подписи скрыты только с экрана: их прочтёт программа чтения. */
-  .progress[data-expanded='false'] :is(.groupTitle, .text) {
+  .progress[data-expanded='false'] .text {
     position: absolute;
     width: 1px;
     height: 1px;

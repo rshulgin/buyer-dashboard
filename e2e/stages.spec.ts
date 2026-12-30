@@ -12,7 +12,7 @@ test('на телефоне этапы свёрнуты в одну полосу
     pipes.evaluateAll((all) => new Set(all.map((pipe) => pipe.getBoundingClientRect().top)).size)
   const height = async () => (await labels.boundingBox())!.height
 
-  await expect(toggle).toContainText('Шаг 2 из 5')
+  await expect(toggle).toContainText('Шаг 2 из 4')
   await expect(toggle).toContainText('Подбор товаров')
   await expect(toggle).toBeInViewport()
   expect(await tops()).toBe(1)
@@ -28,6 +28,26 @@ test('на телефоне этапы свёрнуты в одну полосу
   await toggle.click()
   expect(await tops()).toBe(1)
 })
+
+for (const width of [320, 360]) {
+  test(`в свёрнутом виде обработка и оплата подписаны отдельно, ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 })
+    await page.goto('./')
+    const pipes = page.locator('[data-pipe]')
+    const parts = [
+      ['Обработка заявки', pipes.first()],
+      ['Оплата', pipes.last()],
+    ] as const
+    for (const [title, pipe] of parts) {
+      const label = page.locator('main p').getByText(title, { exact: true })
+      const box = (await label.boundingBox())!
+      const strip = (await pipe.boundingBox())!
+      expect(box.height).toBeGreaterThan(10)
+      expect(box.y + box.height).toBeLessThanOrEqual(strip.y)
+      expect(Math.abs(box.x - strip.x)).toBeLessThan(2)
+    }
+  })
+}
 
 test('в свёрнутой полосе видно движение идущего этапа', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })

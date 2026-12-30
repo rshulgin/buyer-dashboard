@@ -18,6 +18,9 @@ export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
   const [isExpanded, setIsExpanded] = useState(false)
   const all = progress.flatMap(({ stages }) => stages)
   const done = all.filter(({ state }) => state === 'done').length
+  // Шаги считаем только у обработки: оплата — отдельный процесс со своей подписью.
+  const steps = progress[0]?.stages ?? []
+  const current = steps.findIndex(({ state }) => state === 'current')
   const filledBefore = usePrevious(done)
 
   /** Сколько отрезков закрасится раньше этого. Уже закрашенные в очереди не участвуют. */
@@ -36,9 +39,9 @@ export function StagePipeline({ progress, isWaitingForBuyer }: Props) {
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <span className={styles.step}>
-          {done === all.length ? `Пройдены все ${done} шагов` : `Шаг ${done + 1} из ${all.length}`}
+          {current === -1 ? 'Обработка завершена' : `Шаг ${current + 1} из ${steps.length}`}
         </span>{' '}
-        <span className={styles.stepTitle}>{(all[done] ?? all.at(-1))?.title}</span>{' '}
+        <span className={styles.stepTitle}>{steps.at(current)?.title}</span>{' '}
         <span className={styles.more}>Все этапы</span>
       </button>
       {progress.map(({ title, stages }, index) => (
